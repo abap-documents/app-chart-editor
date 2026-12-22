@@ -45,7 +45,7 @@ CLASS z2ui5_cl_chart_editor IMPLEMENTATION.
         IF mv_type <> `Error`.
           IF event = `SVG`.
             download( content = z2ui5_cl_utk_util_context=>conv_get_xstring_by_string( mv_svg )
-                      mime = `image/svg+xml` filename = `chart.svg` ).
+                      mime = `text/plain` filename = `chart.svg.txt` ).
           ENDIF.
           IF event = `CODE`.
             download( content = z2ui5_cl_utk_util_context=>conv_get_xstring_by_string( mv_code )
@@ -180,7 +180,7 @@ CLASS z2ui5_cl_chart_editor IMPLEMENTATION.
         )->a( n = `checkDirectUpload` v = `true`
         )->a( n = `upload` v = client->_event( `UPLOAD` ) ).
     bar->tag( `Button`
-        )->a( n = `text` v = `SVG`
+        )->a( n = `text` v = `SVG source`
         )->a( n = `press` v = client->_event( `SVG` )
         )->a( n = `icon` v = `sap-icon://download` ).
     bar->tag( `Button`

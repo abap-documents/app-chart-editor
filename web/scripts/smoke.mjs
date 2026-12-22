@@ -22,12 +22,16 @@ try {
   await page.goto(url, {waitUntil: "domcontentloaded"});
   await visible("4 categories / 2 series");
 
-  const [file] = await Promise.all([page.waitForEvent("download"), click("SVG")]);
-  assert.equal(file.suggestedFilename(), "chart.svg");
-  const content = await fs.readFile(await file.path());
-  assert.ok(content.includes("<svg"), "Unexpected export content");
+  async function checkExport(button, filename, signature) {
+    const [file] = await Promise.all([page.waitForEvent("download"), click(button)]);
+    assert.equal(file.suggestedFilename(), filename);
+    const content = await fs.readFile(await file.path());
+    assert.ok(content.includes(signature), "Unexpected export content");
+    console.log(url, filename, content.length, "bytes");
+  }
+  await checkExport("ABAP", "chart.abap", "title");
+  await checkExport("SVG source", "chart.svg.txt", "<svg");
   assert.deepEqual(failures, []);
-  console.log(url, file.suggestedFilename(), content.length, "bytes");
 } catch (error) {
   console.error(await page?.locator("body").innerText({timeout: 3000}).catch(() => ""));
   throw error;

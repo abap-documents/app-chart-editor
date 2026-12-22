@@ -5,8 +5,10 @@
 Choose a bar, line, area, pie or donut chart. Enter data or open a UTF-8
 CSV file without a header. Use one category per line
 with one or two semicolon-separated numbers (dot decimal, two decimals).
-Preview the SVG and export it or the ABAP that builds it. A filled second
+Preview the SVG and export its source or the ABAP that builds it. A filled second
 series needs a third column except on pie and donut charts.
+
+**SVG source** downloads `chart.svg.txt` as plain text. abap2UI5 blocks direct SVG downloads.
 
 ![Example screen](docs/example.png)
 
