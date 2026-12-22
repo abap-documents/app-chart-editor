@@ -66,6 +66,6 @@ export function receive(app) {
       try{sessionStorage.setItem("adoc.return",data)}catch{back.textContent="Storage unavailable";return}
       location.assign("/app-document-studio/projects.html");
     };
-    document.documentElement.append(back);
+    return () => document.documentElement.append(back);
   }
 }

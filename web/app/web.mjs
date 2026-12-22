@@ -16,7 +16,7 @@ await initializeABAP().catch(error => {
   throw error;
 });
 
-receive(pins.app);
+const mountReturn = receive(pins.app);
 
 // Serialize UI events against the same ABAP session.
 
@@ -201,6 +201,8 @@ try {
   document.open();
   document.write(html);
   document.close();
+  // The backend replaces the initial document during bootstrap.
+  mountReturn?.();
 } catch (error) {
   console.error(error);
   document.body.textContent = "abap2UI5 boot failed: " + (error?.message || error);
