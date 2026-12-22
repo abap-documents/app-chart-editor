@@ -9,7 +9,8 @@ ENDCLASS.
 
 CLASS ltcl_app IMPLEMENTATION.
   METHOD example.
-    DATA(app) = NEW z2ui5_cl_chart_editor( ).
+    DATA app TYPE REF TO z2ui5_cl_chart_editor.
+    CREATE OBJECT app TYPE z2ui5_cl_chart_editor.
     app->example( ).
     app->mv_type = `Success`.
     app->refresh( ).
