@@ -38,6 +38,10 @@ try {
   await checkExport("Excel ABAP","workbook.abap","zcl_excel_writer_2007");
   await click("PDF preview");
   await page.locator('iframe[title="Chart PDF"]').waitFor({state:"attached"});
+  await page.goto(url+"tools.html");
+  assert.equal(await page.locator("svg rect").count(),4);
+  await page.selectOption("#kind","Sparkline");
+  assert.equal(await page.locator("svg circle").count(),4);
   assert.deepEqual(failures, []);
 } catch (error) {
   console.error(await page?.locator("body").innerText({timeout: 3000}).catch(() => ""));

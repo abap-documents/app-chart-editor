@@ -2,6 +2,7 @@
 
 import {initializeABAP} from "../../.deps/abap2UI5/node/output/init.mjs";
 import pins from "../pins.json";
+import {receive} from "./transfer.mjs";
 
 if (!new URLSearchParams(window.location.search).has("app_start")) {
   const url = new URL(window.location.href);
@@ -14,6 +15,8 @@ await initializeABAP().catch(error => {
   document.body.textContent = "Could not initialize ABAP: " + error.message;
   throw error;
 });
+
+receive(pins.app);
 
 // Serialize UI events against the same ABAP session.
 

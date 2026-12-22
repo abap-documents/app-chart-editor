@@ -66,3 +66,7 @@ Use Trend example for two axes. Enter YYYYMMDD, volume and rate separated by sem
 The compatibility workflow checks Cloud syntax and rewrites a copy for Standard ABAP 7.02. Run `npm ci && npm run prepare:deps && node scripts/compat.mjs` locally. Use the generated `702` branch with the corresponding [dependency revisions](.github/702.json) on older systems. Syntax checks do not verify SAP activation, UI5 runtime or platform-specific APIs.
 
 PDF preview embeds the chart as a vector PDF. Excel ABAP downloads a program fragment for the chart data including missing measurements. Install [abap2xlsx](https://github.com/abap2xlsx/abap2xlsx/tree/ec592a416f3876d96f9d815f6478cce267297d16) separately and handle its exceptions in your application. The browser does not run abap2xlsx.
+
+Open this editor from a [Studio project](https://abap-documents.github.io/app-document-studio/projects.html) on the same origin. The editor consumes the transfer once in the same tab. Use synthetic data only. Return to Studio to change the source project.
+
+Use numeric X values for scatter. [Additional browser charts](https://abap-documents.github.io/app-chart-editor/tools.html) import simple XLSX data and export SVG. ABAP workbook creation still uses abap2xlsx.

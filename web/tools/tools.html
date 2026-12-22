@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chart workbook</title><link rel="stylesheet" href="tools.css">
+<header><a href="./">Chart editor</a> / <a href="/app-document-studio/projects.html">Projects</a></header>
+<main><h1>Chart workbook</h1>
+<section><label>Simple XLSX · sheet1, A = label, B = value, no header <input type="file" id="file" accept=".xlsx"></label>
+<textarea id="rows" rows="5" aria-label="Rows">North;120
+East;85
+South;-42
+West;75</textarea>
+<label>Chart <select id="kind"><option>Waterfall</option><option>Horizontal</option><option>Sparkline</option></select></label>
+<button id="save">Export SVG</button><button id="open">Open data in chart editor</button>
+<p id="kpi" role="status"></p><div id="view"></div></section></main>
+<script src="fflate.js"></script><script type="module" src="tools.js"></script></html>
