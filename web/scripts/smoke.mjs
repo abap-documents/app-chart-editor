@@ -31,6 +31,10 @@ try {
   }
   await checkExport("ABAP", "chart.abap", "title");
   await checkExport("SVG source", "chart.svg.txt", "<svg");
+  await click("Trend example");
+  await visible("4 dates / dual axis");
+  await checkExport("PDF", "chart.pdf", "%PDF");
+  await checkExport("ABAP", "chart.abap", "volume_gap");
   assert.deepEqual(failures, []);
 } catch (error) {
   console.error(await page?.locator("body").innerText({timeout: 3000}).catch(() => ""));
