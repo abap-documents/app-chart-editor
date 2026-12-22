@@ -1,5 +1,7 @@
 # Chart Editor
 
+[Open the browser demo](https://abap-documents.github.io/app-chart-editor/) · No SAP login required. Reload to reset the example.
+
 Choose a bar, line, area, pie or donut chart. Enter data or open a UTF-8
 CSV file without a header. Use one category per line
 with one or two semicolon-separated numbers (dot decimal, two decimals).
@@ -29,3 +31,21 @@ the revisions in [.github/upstream.json](.github/upstream.json) under
 `.deps`, check Standard ABAP 7.50 syntax and UI5 controls, and run the
 app's ABAP Unit tests on the transpiled framework. Run `npm run test:unit`
 to repeat just the ABAP tests.
+
+## Browser demo
+
+The [PDF editor](https://github.com/abap-documents/app-pdf-form-editor) provides
+the browser bootstrap and webpack configuration (MIT, see web/LICENSE).
+The ABAP runs in the tab using an in-memory database. OpenUI5 loads from
+its CDN. Use sample data and download any results before refreshing.
+
+With Node.js 22 and Git installed, run the following from the repository root.
+
+```sh
+cd web
+npm ci
+npm run build
+npx playwright install chromium
+npm test
+npm run serve
+```
