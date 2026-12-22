@@ -1,5 +1,9 @@
 # Changes
 
+## 0.4.0
+
+Add a bilingual tools menu, navigation between editors and local text undo and redo.
+
 ## 0.3.1
 
 Mount the Studio return button after UI5 document replacement. Check the button after a project transfer in Chromium.

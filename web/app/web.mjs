@@ -2,6 +2,7 @@
 
 import {initializeABAP} from "../../.deps/abap2UI5/node/output/init.mjs";
 import pins from "../pins.json";
+import {mountTools} from './toolbar.mjs';
 import {receive} from "./transfer.mjs";
 
 if (!new URLSearchParams(window.location.search).has("app_start")) {
@@ -203,6 +204,7 @@ try {
   document.close();
   // The backend replaces the initial document during bootstrap.
   mountReturn?.();
+  mountTools();
 } catch (error) {
   console.error(error);
   document.body.textContent = "abap2UI5 boot failed: " + (error?.message || error);
