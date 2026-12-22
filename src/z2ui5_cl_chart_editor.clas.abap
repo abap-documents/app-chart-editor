@@ -103,6 +103,9 @@ CLASS z2ui5_cl_chart_editor IMPLEMENTATION.
       LOOP AT rows INTO DATA(line) WHERE table_line IS NOT INITIAL.
         line = replace( val = line sub = |\r| with = `` occ = 0 ).
         SPLIT line AT `;` INTO TABLE cols.
+        IF lines( cols ) = 2 AND line CP `*;`.
+          APPEND INITIAL LINE TO cols.
+        ENDIF.
         IF lines( cols ) <> 3 OR strlen( cols[ 1 ] ) <> 8 OR cols[ 1 ] CN `0123456789`.
           RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error EXPORTING val = `Use YYYYMMDD;volume;rate and leave missing measurements blank.`.
         ENDIF.
