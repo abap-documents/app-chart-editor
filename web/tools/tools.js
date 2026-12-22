@@ -6,6 +6,7 @@ function svg(tag,attrs,text){
  return node;
 }
 function draw(){
+ const accent=el("theme").value==="Wine"?"#953849":"#176657";
  const kind=el("kind").value,water=kind==="Waterfall",spark=kind==="Sparkline";
  const rows=el("rows").value.trim().split(/\r?\n/).map(s=>s.split(";"));
  el("view").replaceChildren();
@@ -21,9 +22,9 @@ function draw(){
  const f=v=>(v-min)/(max-min||1),width=650;
  const chart=svg("svg",{xmlns:"http://www.w3.org/2000/svg",viewBox:"0 0 900 "+(spark?220:pts.length*36+20),"font-family":"sans-serif"});
  const xy=i=>[20+i*860/Math.max(1,pts.length-1),200-180*f(pts[i].b)];
- if(spark)chart.append(svg("polyline",{points:pts.map((_,i)=>xy(i).join(",")).join(" "),fill:"none",stroke:"#176657","stroke-width":3}));
+ if(spark)chart.append(svg("polyline",{points:pts.map((_,i)=>xy(i).join(",")).join(" "),fill:"none",stroke:accent,"stroke-width":3}));
  pts.forEach(({t,v,a,b},i)=>{
-  const y=10+i*36,color=v<0?"#a93351":"#176657";
+  const y=10+i*36,color=v<0?"#a15e11":accent;
   const mark=spark?svg("circle",{cx:xy(i)[0],cy:xy(i)[1],r:6,fill:color}):svg("rect",{x:150+width*f(Math.min(a,b)),y,width:Math.max(1,width*Math.abs(f(b)-f(a))),height:26,fill:color});
   mark.append(svg("title",{},t+" · "+v+(water?" → "+b:"")));
   chart.append(mark);
@@ -31,7 +32,7 @@ function draw(){
  });
  el("view").append(chart);
 }
-el("kind").onchange=el("rows").oninput=draw;draw();
+el("theme").onchange=el("kind").onchange=el("rows").oninput=draw;draw();
 el("save").onclick=()=>{
  const a=document.createElement("a");a.download="chart.svg";
  a.href=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(el("view").firstChild)],{type:"image/svg+xml"}));
