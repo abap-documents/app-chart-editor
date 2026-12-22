@@ -60,3 +60,9 @@ npm run serve
 The shared workflows check Standard ABAP 7.50 syntax, transpiled unit tests and Chromium. SAP runtime compatibility and physical output remain unverified.
 
 Use Trend example for two axes. Enter YYYYMMDD, volume and rate separated by semicolons. Leave gaps empty. Palette switches the primary color in standard charts. Open the exported PDF to check the vector rendering. Use CSV from Excel or [abap2xlsx](https://github.com/abap2xlsx/abap2xlsx) to prepare data.
+
+### ABAP versions
+
+The compatibility workflow checks Cloud syntax and rewrites a copy for Standard ABAP 7.02. Run `npm ci && npm run prepare:deps && node scripts/compat.mjs` locally. Use the generated `702` branch with the corresponding [dependency revisions](.github/702.json) on older systems. Syntax checks do not verify SAP activation, UI5 runtime or platform-specific APIs.
+
+PDF preview embeds the chart as a vector PDF. Excel ABAP downloads a program fragment for the chart data including missing measurements. Install [abap2xlsx](https://github.com/abap2xlsx/abap2xlsx/tree/ec592a416f3876d96f9d815f6478cce267297d16) separately and handle its exceptions in your application. The browser does not run abap2xlsx.
