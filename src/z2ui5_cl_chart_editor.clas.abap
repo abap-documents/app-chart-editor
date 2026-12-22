@@ -289,6 +289,7 @@ CLASS z2ui5_cl_chart_editor IMPLEMENTATION.
         )->a( n = `press` v = client->_event( `RUN` )
         )->a( n = `icon` v = `sap-icon://refresh`
         )->a( n = `type` v = `Emphasized` ).
+    bar->tag( `Link` )->a( n = `text` v = `XLSX charts` )->a( n = `href` v = `https://abap-documents.github.io/app-chart-editor/tools.html` )->a( n = `target` v = `_blank` ).
     bar->tag( `Link` )->a( n = `text` v = `Studio` )->a( n = `href` v = `https://abap-documents.github.io/app-document-studio/` )->a( n = `target` v = `_blank` ).
     bar->tag( `Link` )->a( n = `text` v = `Docs` )->a( n = `href` v = `https://abap-documents.github.io/docs/` )->a( n = `target` v = `_blank` ).
     body = page->ele( `VBox`
@@ -320,6 +321,7 @@ CLASS z2ui5_cl_chart_editor IMPLEMENTATION.
     picker = left->ele( `Select`
         )->a( n = `selectedKey` v = client->_bind( mv_kind )
         )->a( n = `width` v = `100%` ).
+    picker->tag( n = `Item` ns = `core` )->a( n = `key` v = `SCATTER` )->a( n = `text` v = `Scatter (numeric X)` ).
     picker->tag( n = `Item` ns = `core` )->a( n = `key` v = `TREND` )->a( n = `text` v = `Dual axis (YYYYMMDD)` ).
     picker->tag( n = `Item` ns = `core`
         )->a( n = `key` v = `BAR`

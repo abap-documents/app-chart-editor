@@ -74,6 +74,9 @@ module.exports = (env = {}) => ({
     }),
     new CopyPlugin({
       patterns: [
+        { from: './tools', to: './' },
+        { from: './node_modules/fflate/umd/index.js', to: 'fflate.js' },
+        { from: './node_modules/fflate/LICENSE', to: 'fflate-license.txt' },
 
         { from: '../.deps/abap2UI5/node_modules/sql.js/dist/sql-wasm-browser.wasm', to: "./" },
 

@@ -1,0 +1,69 @@
+const el=id=>document.getElementById(id);
+function svg(tag,attrs,text){
+ const node=document.createElementNS("http://www.w3.org/2000/svg",tag);
+ for(const [k,v] of Object.entries(attrs))node.setAttribute(k,v);
+ if(text!=null)node.textContent=text;
+ return node;
+}
+function draw(){
+ const kind=el("kind").value,water=kind==="Waterfall",spark=kind==="Sparkline";
+ const rows=el("rows").value.trim().split(/\r?\n/).map(s=>s.split(";"));
+ el("view").replaceChildren();
+ const bad=rows.length>100||rows.some(r=>r.length!==2||!r[0]||!r[1].trim()||!Number.isFinite(+r[1])||Math.abs(+r[1])>1e12);
+ el("open").disabled=el("save").disabled=bad;
+ if(bad){el("kpi").textContent="Use 1–100 rows of label;number";return}
+ let sum=0;
+ const pts=rows.map(([t,v])=>{
+  const a=water?sum:0;sum+=+v;return {t,v:+v,a,b:a+(+v)};
+ });
+ el("kpi").textContent="Sum "+sum.toFixed(2)+" · Average "+(sum/pts.length).toFixed(2)+" · Count "+pts.length;
+ const max=Math.max(0,...pts.map(p=>p.b)),min=Math.min(0,...pts.map(p=>p.b));
+ const f=v=>(v-min)/(max-min||1),width=650;
+ const chart=svg("svg",{xmlns:"http://www.w3.org/2000/svg",viewBox:"0 0 900 "+(spark?220:pts.length*36+20),"font-family":"sans-serif"});
+ const xy=i=>[20+i*860/Math.max(1,pts.length-1),200-180*f(pts[i].b)];
+ if(spark)chart.append(svg("polyline",{points:pts.map((_,i)=>xy(i).join(",")).join(" "),fill:"none",stroke:"#176657","stroke-width":3}));
+ pts.forEach(({t,v,a,b},i)=>{
+  const y=10+i*36,color=v<0?"#a93351":"#176657";
+  const mark=spark?svg("circle",{cx:xy(i)[0],cy:xy(i)[1],r:6,fill:color}):svg("rect",{x:150+width*f(Math.min(a,b)),y,width:Math.max(1,width*Math.abs(f(b)-f(a))),height:26,fill:color});
+  mark.append(svg("title",{},t+" · "+v+(water?" → "+b:"")));
+  chart.append(mark);
+  if(!spark)chart.append(svg("text",{x:4,y:y+19},t.slice(0,15)),svg("text",{x:812,y:y+19},v));
+ });
+ el("view").append(chart);
+}
+el("kind").onchange=el("rows").oninput=draw;draw();
+el("save").onclick=()=>{
+ const a=document.createElement("a");a.download="chart.svg";
+ a.href=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(el("view").firstChild)],{type:"image/svg+xml"}));
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+};
+el("open").onclick=()=>{
+ sessionStorage.setItem("adoc.transfer.z2ui5_cl_chart_editor",JSON.stringify({title:"Workbook",rows:el("rows").value,until:Date.now()+60000}));
+ location.assign("./");
+};
+el("file").onchange=async e=>{
+ try{
+  const file=e.target.files[0];if(file.size>2000000)throw Error();
+  let total=0;
+  const files=fflate.unzipSync(new Uint8Array(await file.arrayBuffer()),{filter:f=>{
+   if(!["xl/sharedStrings.xml","xl/worksheets/sheet1.xml"].includes(f.name))return false;
+   total+=f.originalSize;if(total>5000000)throw Error();
+   return true;
+  }});
+  function nodes(name,tag){
+   const xml=fflate.strFromU8(files[name]);
+   if(/<!DOCTYPE/i.test(xml))throw Error();
+   return Array.from(new DOMParser().parseFromString(xml,"application/xml").getElementsByTagNameNS("*",tag));
+  }
+  const shared="xl/sharedStrings.xml",strings=files[shared]?nodes(shared,"si").map(s=>s.textContent):[];
+  const rows=nodes("xl/worksheets/sheet1.xml","row").map(row=>{
+   const cell=col=>row.querySelector('c[r^="'+col+'"]');
+   const a=cell("A"),b=cell("B");
+   if(!a||!b||row.querySelector("f"))throw Error();
+   const label=a.getAttribute("t")==="s"?strings[+a.textContent]:a.textContent;
+   if(!label||/[;\n\r]/.test(label))throw Error();
+   return label+";"+b.textContent;
+  });
+  el("rows").value=rows.join("\n");draw();
+ }catch{el("kpi").textContent="Cannot import. Use simple values in A and B, no formulas, up to 2 MB. Previous data retained."}
+};
