@@ -22,6 +22,11 @@
       "url": "https://github.com/abapedia/steampunk-2305-api-intersect-702",
       "folder": "/.deps/sap",
       "files": "/src/**/*.*"
+    },
+    {
+      "url": "https://github.com/abap-documents/abap-pdf",
+      "folder": "/.deps/abap-pdf",
+      "files": "/src/**/*.*"
     }
   ],
   "syntax": {
@@ -37,6 +42,8 @@
     "method_implemented_twice": true,
     "xml_consistency": true,
     "structure": true,
-    "line_length": {"length": 250}
+    "line_length": {
+      "length": 250
+    }
   }
 }

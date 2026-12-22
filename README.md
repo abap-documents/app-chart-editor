@@ -19,6 +19,7 @@ own package. The links point to the revisions used for verification.
 
 - [abap2UI5](https://github.com/abap2UI5/abap2UI5/tree/24a7703b76542c03cdf1b88826843f39f2b34adf)
 - [ui-toolkit](https://github.com/abap2UI5-addons/ui-toolkit/tree/c5ce28796af47fb71d4bfbec6ece95b40ee49ef9)
+- [abap-pdf](https://github.com/abap-documents/abap-pdf/tree/e4b918752381bdd4ea283829914822ae45dd4fc0)
 - [abap-chart](https://github.com/abap-documents/abap-chart/tree/e635606e3e493f63810d200a80b1438b027c3655)
 
 Open `?app_start=z2ui5_cl_chart_editor` on your abap2UI5 endpoint.
@@ -51,3 +52,11 @@ npx playwright install chromium
 npm test
 npm run serve
 ```
+
+## Document tools
+
+[Studio](https://abap-documents.github.io/app-document-studio/) · [Guides](https://abap-documents.github.io/docs/) · [Templates](https://github.com/abap-documents/templates)
+
+The shared workflows check Standard ABAP 7.50 syntax, transpiled unit tests and Chromium. SAP runtime compatibility and physical output remain unverified.
+
+Use Trend example for two axes. Enter YYYYMMDD, volume and rate separated by semicolons. Leave gaps empty. Palette switches the primary color in standard charts. Open the exported PDF to check the vector rendering. Use CSV from Excel or [abap2xlsx](https://github.com/abap2xlsx/abap2xlsx) to prepare data.

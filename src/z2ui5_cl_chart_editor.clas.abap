@@ -33,6 +33,15 @@ CLASS z2ui5_cl_chart_editor IMPLEMENTATION.
         IF client->check_on_init( ) OR event = `EXAMPLE`.
           example( ).
         ENDIF.
+        IF event = `TREND`.
+          mv_kind = `TREND`.
+          mv_title = `Daily performance`.
+          mv_first = `Volume`.
+          mv_second = `Rate (%)`.
+          mv_rows = |20260501;20;72\n20260502;40;\n20260504;;80\n20260505;35;76|.
+        ELSEIF event = `PALETTE`.
+          mv_color = COND #( WHEN mv_color = `#00796B` THEN `#6741A5` ELSE `#00796B` ).
+        ENDIF.
         IF event = `UPLOAD`.
           IF strlen( mv_upload ) > 14000000.
             RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error EXPORTING val = `Choose a file smaller than 10 MB.`.
@@ -43,6 +52,11 @@ CLASS z2ui5_cl_chart_editor IMPLEMENTATION.
         " Downloads always use the current input, even without a prior preview.
         refresh( ).
         IF mv_type <> `Error`.
+          IF event = `PDF`.
+            DATA(pdf) = zabapdoc_cl_adoc_pdf=>create( unit = `mm` ).
+            zabapdoc_cl_adoc_pdf_svg=>create( mv_svg )->draw( pdf = pdf page = pdf->add_page( ) x = 20 y = 20 w = 170 ).
+            download( content = pdf->render( ) mime = `application/pdf` filename = `chart.pdf` ).
+          ENDIF.
           IF event = `SVG`.
             download( content = z2ui5_cl_utk_util_context=>conv_get_xstring_by_string( mv_svg )
                       mime = `text/plain` filename = `chart.svg.txt` ).
@@ -83,6 +97,35 @@ CLASS z2ui5_cl_chart_editor IMPLEMENTATION.
     DATA config TYPE zabapdoc_cl_adoc_chart=>ty_s_config.
     DATA source TYPE string_table.
     SPLIT mv_rows AT |\n| INTO TABLE rows.
+    IF mv_kind = `TREND`.
+      DATA(trend) = VALUE zabapdoc_cl_adoc_chart_trend=>ty_t_points( ).
+      INSERT `DATA points TYPE zabapdoc_cl_adoc_chart_trend=>ty_t_points.` INTO TABLE source.
+      LOOP AT rows INTO DATA(line) WHERE table_line IS NOT INITIAL.
+        line = replace( val = line sub = |\r| with = `` occ = 0 ).
+        SPLIT line AT `;` INTO TABLE cols.
+        IF lines( cols ) <> 3 OR strlen( cols[ 1 ] ) <> 8 OR cols[ 1 ] CN `0123456789`.
+          RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error EXPORTING val = `Use YYYYMMDD;volume;rate and leave missing measurements blank.`.
+        ENDIF.
+        DATA(entry) = VALUE zabapdoc_cl_adoc_chart_trend=>ty_s_point( day = cols[ 1 ]
+          volume_gap = xsdbool( cols[ 2 ] IS INITIAL ) rate_gap = xsdbool( cols[ 3 ] IS INITIAL ) ).
+        IF entry-volume_gap = abap_false.
+          entry-volume = cols[ 2 ].
+        ENDIF.
+        IF entry-rate_gap = abap_false.
+          entry-rate = cols[ 3 ].
+        ENDIF.
+        INSERT entry INTO TABLE trend.
+        INSERT |INSERT VALUE #( day = '{ entry-day DATE = RAW }' volume = '{ quote( cols[ 2 ] ) }' rate = '{ quote( cols[ 3 ] ) }'| INTO TABLE source.
+        INSERT |  volume_gap = '{ entry-volume_gap }' rate_gap = '{ entry-rate_gap }' ) INTO TABLE points.| INTO TABLE source.
+      ENDLOOP.
+      mv_svg = zabapdoc_cl_adoc_chart_trend=>svg( points = trend title = mv_title left_title = mv_first right_title = mv_second ).
+      mv_status = |{ lines( trend ) } dates / dual axis|.
+      INSERT |DATA(svg) = zabapdoc_cl_adoc_chart_trend=>svg( points = points title = '{ quote( mv_title ) }'| INTO TABLE source.
+      INSERT |  left_title = '{ quote( mv_first ) }' right_title = '{ quote( mv_second ) }' ).| INTO TABLE source.
+      mv_code = concat_lines_of( table = source sep = |\n| ).
+      mv_image = `data:image/svg+xml;base64,` && z2ui5_cl_utk_util_context=>conv_encode_x_base64( z2ui5_cl_utk_util_context=>conv_get_xstring_by_string( mv_svg ) ).
+      RETURN.
+    ENDIF.
     config-type = mv_kind.
     config-title = mv_title.
     config-category = `CATEGORY`.
@@ -187,12 +230,17 @@ CLASS z2ui5_cl_chart_editor IMPLEMENTATION.
         )->a( n = `text` v = `ABAP`
         )->a( n = `press` v = client->_event( `CODE` )
         )->a( n = `icon` v = `sap-icon://download` ).
+    bar->tag( `Button` )->a( n = `text` v = `Trend example` )->a( n = `press` v = client->_event( `TREND` ) ).
+    bar->tag( `Button` )->a( n = `text` v = `Palette` )->a( n = `press` v = client->_event( `PALETTE` ) ).
+    bar->tag( `Button` )->a( n = `text` v = `PDF` )->a( n = `press` v = client->_event( `PDF` ) ).
     bar->tag( `ToolbarSpacer` ).
     bar->tag( `Button`
         )->a( n = `text` v = `Preview`
         )->a( n = `press` v = client->_event( `RUN` )
         )->a( n = `icon` v = `sap-icon://refresh`
         )->a( n = `type` v = `Emphasized` ).
+    bar->tag( `Link` )->a( n = `text` v = `Studio` )->a( n = `href` v = `https://abap-documents.github.io/app-document-studio/` )->a( n = `target` v = `_blank` ).
+    bar->tag( `Link` )->a( n = `text` v = `Docs` )->a( n = `href` v = `https://abap-documents.github.io/docs/` )->a( n = `target` v = `_blank` ).
     body = page->ele( `VBox`
         )->a( n = `class` v = `sapUiResponsiveContentPadding` ).
     body->tag( `MessageStrip`
@@ -222,6 +270,7 @@ CLASS z2ui5_cl_chart_editor IMPLEMENTATION.
     picker = left->ele( `Select`
         )->a( n = `selectedKey` v = client->_bind( mv_kind )
         )->a( n = `width` v = `100%` ).
+    picker->tag( n = `Item` ns = `core` )->a( n = `key` v = `TREND` )->a( n = `text` v = `Dual axis (YYYYMMDD)` ).
     picker->tag( n = `Item` ns = `core`
         )->a( n = `key` v = `BAR`
         )->a( n = `text` v = `Bar` ).
