@@ -1,2 +1,31 @@
-# app-chart-editor
-Design charts visually and generate ABAP code and SVG
+# Chart Editor
+
+Choose a bar, line, area, pie or donut chart. Enter data or open a UTF-8
+CSV file without a header. Use one category per line
+with one or two semicolon-separated numbers (dot decimal, two decimals).
+Preview the SVG and export it or the ABAP that builds it. A filled second
+series needs a third column except on pie and donut charts.
+
+![Example screen](docs/example.png)
+
+## Run in SAP
+
+Install the following dependencies with abapGit, then this repository in its
+own package. The links point to the revisions used for verification.
+
+- [abap2UI5](https://github.com/abap2UI5/abap2UI5/tree/24a7703b76542c03cdf1b88826843f39f2b34adf)
+- [ui-toolkit](https://github.com/abap2UI5-addons/ui-toolkit/tree/c5ce28796af47fb71d4bfbec6ece95b40ee49ef9)
+- [abap-chart](https://github.com/abap-documents/abap-chart/tree/e635606e3e493f63810d200a80b1438b027c3655)
+
+Open `?app_start=z2ui5_cl_chart_editor` on your abap2UI5 endpoint.
+Choose **Example** to replace the current work with the sample. Edits live
+in the current app session. Download your work before leaving. Uploaded files
+are processed on your ABAP system. Use trusted inputs only.
+
+## Development
+
+Run `npm ci` and `npm test` with Node.js 22 and Git. The scripts fetch
+the revisions in [.github/upstream.json](.github/upstream.json) under
+`.deps`, check Standard ABAP 7.50 syntax and UI5 controls, and run the
+app's ABAP Unit tests on the transpiled framework. Run `npm run test:unit`
+to repeat just the ABAP tests.
