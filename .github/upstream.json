@@ -9,7 +9,7 @@
   },
   "abap-chart": {
     "url": "https://github.com/abap-documents/abap-chart",
-    "commit": "e635606e3e493f63810d200a80b1438b027c3655"
+    "commit": "f2be38f3dbfa272d12b7e981d9615c5869e45aaa"
   },
   "sap": {
     "url": "https://github.com/abapedia/steampunk-2305-api-intersect-702",
@@ -17,6 +17,6 @@
   },
   "abap-pdf": {
     "url": "https://github.com/abap-documents/abap-pdf",
-    "commit": "e4b918752381bdd4ea283829914822ae45dd4fc0"
+    "commit": "8d6cb3a72404c693c792ce91aa4be02f9ce516f6"
   }
 }

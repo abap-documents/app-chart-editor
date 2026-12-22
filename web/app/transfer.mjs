@@ -37,4 +37,35 @@ export function receive(app) {
       this.raw.set(input.xml);
     }
   };
+  // Only projects explicitly opened by Studio are eligible for a return transfer.
+  if(input.project && typeof input.project.name==="string"){
+    const main=proto.z2ui5_if_app$main;
+    let current;
+    proto.z2ui5_if_app$main=async function(...args){
+      const response=await main.apply(this,args);
+      current=this;
+      return response;
+    };
+    const back=document.createElement("button");
+    back.textContent="Return snapshot to Studio";
+    back.title="Use Preview first. Returns the most recently processed fields.";
+    back.style.cssText="position:fixed;bottom:10px;right:14px;z-index:10000;background:#173f4c;color:white;border:1px solid white;padding:9px 14px;border-radius:20px;cursor:pointer";
+    back.onclick=()=>{
+      if(!current)return;
+      const snapshot={};
+      for(const field of ["name","language","source","values","customer","number","company","address","note","rows","title","first","second","kind","color","width","height","dpm","status","header","buyer","due","seller","link","logo"]){
+        const value=current["mv_"+field]?.get();
+        if(typeof value==="string")snapshot[field]=value;
+      }
+      if(current.mt_elements)snapshot.elements=current.mt_elements.array().map(row=>{
+        const item=row.get();return ["kind","x","y","size","content"].map(k=>item[k].get());
+      });
+      if(current.mt_fields)snapshot.fields=current.mt_fields.array().map(row=>[row.get().name.get(),row.get().value.get()]);
+      const data=JSON.stringify({project:input.project,app,snapshot,until:Date.now()+60000});
+      if(data.length>180000){back.textContent="Too large — export here";return}
+      try{sessionStorage.setItem("adoc.return",data)}catch{back.textContent="Storage unavailable";return}
+      location.assign("/app-document-studio/projects.html");
+    };
+    document.documentElement.append(back);
+  }
 }
