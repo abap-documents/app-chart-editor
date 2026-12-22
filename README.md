@@ -76,3 +76,9 @@ Use numeric X values for scatter. [Additional browser charts](https://abap-docum
 Add browser color themes and an optional abap2xlsx reader example for the active worksheet. Return processed editor fields to the originating Studio project.
 
 Use Preview or another editor action before choosing Return snapshot to Studio. The browser sends the latest processed field values back to the same tab, not an uploaded file. Save a project revision there. The standalone editor never creates a return transfer.
+
+## 0.4.0
+
+Add a bilingual tools menu, navigation between editors and local text undo and redo.
+
+Use Alt+M to open the menu. Alt+Z and Alt+Y step through the last 50 text input events on still-mounted fields. Re-rendered controls, files and server actions are outside that history. Process the edited data with Preview before returning to Studio. Menu links open separate tabs.
