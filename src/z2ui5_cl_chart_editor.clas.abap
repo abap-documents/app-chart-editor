@@ -11,6 +11,7 @@ CLASS z2ui5_cl_chart_editor DEFINITION PUBLIC FINAL CREATE PUBLIC.
     DATA mv_rows TYPE string.
     DATA mv_image TYPE string.
     DATA mv_code TYPE string.
+    DATA mv_preview TYPE string.
     DATA mv_stack TYPE abap_bool.
     DATA mv_upload TYPE string.
     DATA mv_filename TYPE string.
@@ -19,6 +20,7 @@ CLASS z2ui5_cl_chart_editor DEFINITION PUBLIC FINAL CREATE PUBLIC.
     DATA client TYPE REF TO z2ui5_if_client.
     DATA mv_svg TYPE string.
     METHODS example.
+    METHODS excel RETURNING VALUE(result) TYPE string.
     METHODS refresh.
     METHODS view_display.
     METHODS download IMPORTING content TYPE xstring mime TYPE string filename TYPE string.
@@ -51,11 +53,21 @@ CLASS z2ui5_cl_chart_editor IMPLEMENTATION.
         mv_type = `Success`.
         " Downloads always use the current input, even without a prior preview.
         refresh( ).
+        CLEAR mv_preview.
         IF mv_type <> `Error`.
-          IF event = `PDF`.
+          IF event = `XLSX`.
+            download( content = z2ui5_cl_utk_util_context=>conv_get_xstring_by_string( excel( ) ) mime = `text/plain` filename = `workbook.abap` ).
+          ENDIF.
+          IF event = `PDF` OR event = `SHOWPDF`.
             DATA(pdf) = zabapdoc_cl_adoc_pdf=>create( unit = `mm` ).
             zabapdoc_cl_adoc_pdf_svg=>create( mv_svg )->draw( pdf = pdf page = pdf->add_page( ) x = 20 y = 20 w = 170 ).
-            download( content = pdf->render( ) mime = `application/pdf` filename = `chart.pdf` ).
+            DATA(bytes) = pdf->render( ).
+            IF event = `PDF`.
+              download( content = bytes mime = `application/pdf` filename = `chart.pdf` ).
+            ELSE.
+              mv_preview = `<iframe title="Chart PDF" style="width:100%;height:34rem;border:0" src="data:application/pdf;base64,`
+                        && z2ui5_cl_utk_util_context=>conv_encode_x_base64( bytes ) && `"></iframe>`.
+            ENDIF.
           ENDIF.
           IF event = `SVG`.
             download( content = z2ui5_cl_utk_util_context=>conv_get_xstring_by_string( mv_svg )
@@ -69,7 +81,7 @@ CLASS z2ui5_cl_chart_editor IMPLEMENTATION.
       CATCH cx_root INTO DATA(error).
         mv_type = `Error`.
         mv_status = error->get_text( ).
-        CLEAR: mv_image, mv_svg, mv_code.
+        CLEAR: mv_image, mv_svg, mv_code, mv_preview.
     ENDTRY.
     CLEAR: mv_upload, mv_filename.
     view_display( ).
@@ -97,6 +109,9 @@ CLASS z2ui5_cl_chart_editor IMPLEMENTATION.
     DATA config TYPE zabapdoc_cl_adoc_chart=>ty_s_config.
     DATA source TYPE string_table.
     SPLIT mv_rows AT |\n| INTO TABLE rows.
+    IF lines( rows ) > 501.
+      RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error EXPORTING val = `Enter up to 500 points.`.
+    ENDIF.
     IF mv_kind = `TREND`.
       DATA(trend) = VALUE zabapdoc_cl_adoc_chart_trend=>ty_t_points( ).
       INSERT `DATA points TYPE zabapdoc_cl_adoc_chart_trend=>ty_t_points.` INTO TABLE source.
@@ -181,6 +196,36 @@ CLASS z2ui5_cl_chart_editor IMPLEMENTATION.
                               t_arg = VALUE string_table( ( uri ) ( filename ) ) ).
   ENDMETHOD.
 
+  METHOD excel.
+    DATA source TYPE string_table.
+    INSERT mv_code INTO TABLE source.
+    INSERT `" Requires abap2xlsx. Handle zcx_excel in the caller.` INTO TABLE source.
+    INSERT `DATA(book) = NEW zcl_excel( ).` INTO TABLE source.
+    INSERT `DATA(sheet) = book->get_active_worksheet( ).` INTO TABLE source.
+    INSERT `LOOP AT points INTO DATA(measurement).` INTO TABLE source.
+    INSERT `  DATA(row_number) = sy-tabix.` INTO TABLE source.
+    IF mv_kind = `TREND`.
+      INSERT `  sheet->set_cell( ip_column = 'A' ip_row = row_number ip_value = measurement-day ).` INTO TABLE source.
+      INSERT `  IF measurement-volume_gap = abap_false.` INTO TABLE source.
+      INSERT `    sheet->set_cell( ip_column = 'B' ip_row = row_number ip_value = measurement-volume ).` INTO TABLE source.
+      INSERT `  ENDIF.` INTO TABLE source.
+      INSERT `  IF measurement-rate_gap = abap_false.` INTO TABLE source.
+      INSERT `    sheet->set_cell( ip_column = 'C' ip_row = row_number ip_value = measurement-rate ).` INTO TABLE source.
+      INSERT `  ENDIF.` INTO TABLE source.
+    ELSE.
+      INSERT `  sheet->set_cell( ip_column = 'A' ip_row = row_number ip_value = measurement-category ).` INTO TABLE source.
+      INSERT `  sheet->set_cell( ip_column = 'B' ip_row = row_number ip_value = measurement-actual ).` INTO TABLE source.
+      IF mv_second IS NOT INITIAL AND mv_kind <> `PIE` AND mv_kind <> `DONUT`.
+        INSERT `  sheet->set_cell( ip_column = 'C' ip_row = row_number ip_value = measurement-plan ).` INTO TABLE source.
+      ENDIF.
+    ENDIF.
+    INSERT `ENDLOOP.` INTO TABLE source.
+    INSERT `DATA writer TYPE REF TO zif_excel_writer.` INTO TABLE source.
+    INSERT `writer = NEW zcl_excel_writer_2007( ).` INTO TABLE source.
+    INSERT `DATA(workbook) = writer->write_file( book ).` INTO TABLE source.
+    result = concat_lines_of( table = source sep = |\n| ).
+  ENDMETHOD.
+
   METHOD quote.
     result = replace( val = val sub = `'` with = `''` occ = 0 ).
     IF strlen( result ) > 90 OR result CS |\n| OR result CS |\r|.
@@ -236,6 +281,8 @@ CLASS z2ui5_cl_chart_editor IMPLEMENTATION.
     bar->tag( `Button` )->a( n = `text` v = `Trend example` )->a( n = `press` v = client->_event( `TREND` ) ).
     bar->tag( `Button` )->a( n = `text` v = `Palette` )->a( n = `press` v = client->_event( `PALETTE` ) ).
     bar->tag( `Button` )->a( n = `text` v = `PDF` )->a( n = `press` v = client->_event( `PDF` ) ).
+    bar->tag( `Button` )->a( n = `text` v = `PDF preview` )->a( n = `press` v = client->_event( `SHOWPDF` ) ).
+    bar->tag( `Button` )->a( n = `text` v = `Excel ABAP` )->a( n = `press` v = client->_event( `XLSX` ) ).
     bar->tag( `ToolbarSpacer` ).
     bar->tag( `Button`
         )->a( n = `text` v = `Preview`
@@ -318,6 +365,9 @@ CLASS z2ui5_cl_chart_editor IMPLEMENTATION.
         )->a( n = `value` v = client->_bind( mv_rows )
         )->a( n = `width` v = `100%`
         )->a( n = `rows` v = `7` ).
+    IF mv_preview IS NOT INITIAL.
+      right->tag( n = `HTML` ns = `core` )->a( n = `content` v = client->_bind( mv_preview ) ).
+    ENDIF.
     right->tag( `Image`
         )->a( n = `src` v = client->_bind( mv_image )
         )->a( n = `width` v = `100%`

@@ -35,6 +35,9 @@ try {
   await visible("4 dates / dual axis");
   await checkExport("PDF", "chart.pdf", "%PDF");
   await checkExport("ABAP", "chart.abap", "volume_gap");
+  await checkExport("Excel ABAP","workbook.abap","zcl_excel_writer_2007");
+  await click("PDF preview");
+  await page.locator('iframe[title="Chart PDF"]').waitFor({state:"attached"});
   assert.deepEqual(failures, []);
 } catch (error) {
   console.error(await page?.locator("body").innerText({timeout: 3000}).catch(() => ""));
