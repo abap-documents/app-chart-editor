@@ -3,7 +3,7 @@ name: pages
 on:
   workflow_dispatch:
   push:
-    branches: [main, feat/abap2ui5]
+    branches: [main]
   pull_request:
 
 permissions:
@@ -33,7 +33,7 @@ jobs:
       - name: Smoke test the site in a browser
         run: npm test
       - name: Upload the site
-        if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feat/abap2ui5') && github.repository == 'abap-documents/app-chart-editor'
+        if: github.ref == 'refs/heads/main' && github.repository == 'abap-documents/app-chart-editor'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: web/build
@@ -42,7 +42,7 @@ jobs:
   # OIDC token, and only after the browser smoke has passed.
   deploy:
     needs: build
-    if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feat/abap2ui5') && github.repository == 'abap-documents/app-chart-editor'
+    if: github.ref == 'refs/heads/main' && github.repository == 'abap-documents/app-chart-editor'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     concurrency:
