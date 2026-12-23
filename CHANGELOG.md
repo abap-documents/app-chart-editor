@@ -1,5 +1,9 @@
 # Changes
 
+## 0.5.0
+
+Add an explicit return option for the most recently rendered chart.svg in a Studio session. Use Preview first. The ordinary snapshot stays available without the file.
+
 ## 0.4.0
 
 Add a bilingual tools menu, navigation between editors and local text undo and redo.
