@@ -61,9 +61,11 @@ el("file").onchange=async e=>{
    const cell=col=>row.querySelector('c[r^="'+col+'"]');
    const a=cell("A"),b=cell("B");
    if(!a||!b||row.querySelector("f"))throw Error();
-   const label=a.getAttribute("t")==="s"?strings[+a.textContent]:a.textContent;
-   if(!label||/[;\n\r]/.test(label))throw Error();
-   return label+";"+b.textContent;
+   // a text cell holds the index of its shared string, in column B as well
+   const text=c=>c.getAttribute("t")==="s"?strings[+c.textContent]:c.textContent;
+   const label=text(a),value=text(b);
+   if(!label||/[;\n\r]/.test(label)||value==null||/[;\n\r]/.test(value))throw Error();
+   return label+";"+value;
   });
   el("rows").value=rows.join("\n");draw();
  }catch{el("kpi").textContent="Cannot import. Use simple values in A and B, no formulas, up to 2 MB. Previous data retained."}

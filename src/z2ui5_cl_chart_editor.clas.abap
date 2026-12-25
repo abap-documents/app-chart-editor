@@ -25,6 +25,7 @@ CLASS z2ui5_cl_chart_editor DEFINITION PUBLIC FINAL CREATE PUBLIC.
     METHODS view_display.
     METHODS download IMPORTING content TYPE xstring mime TYPE string filename TYPE string.
     METHODS quote IMPORTING val TYPE string RETURNING VALUE(result) TYPE string.
+    METHODS uploaded_text RETURNING VALUE(result) TYPE string.
 ENDCLASS.
 
 CLASS z2ui5_cl_chart_editor IMPLEMENTATION.
@@ -48,7 +49,7 @@ CLASS z2ui5_cl_chart_editor IMPLEMENTATION.
           IF strlen( mv_upload ) > 14000000.
             RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error EXPORTING val = `Choose a file smaller than 10 MB.`.
           ENDIF.
-          mv_rows = z2ui5_cl_utk_util_context=>conv_get_string_by_xstring( z2ui5_cl_utk_util_context=>conv_get_xstring_by_data_uri( mv_upload ) ).
+          mv_rows = uploaded_text( ).
         ENDIF.
         mv_type = `Success`.
         " Downloads always use the current input, even without a prior preview.
@@ -188,6 +189,17 @@ CLASS z2ui5_cl_chart_editor IMPLEMENTATION.
     ENDLOOP.
     INSERT `  ) ) ).` INTO TABLE source.
     mv_code = concat_lines_of( table = source sep = |\n| ).
+  ENDMETHOD.
+
+  METHOD uploaded_text.
+    DATA mark TYPE x LENGTH 3.
+    DATA(content) = z2ui5_cl_utk_util_context=>conv_get_xstring_by_data_uri( mv_upload ).
+    " Excel and Notepad save UTF-8 with a byte order mark in front. It is not part of the text.
+    mark = content.
+    IF mark = 'EFBBBF'.
+      content = content+3.
+    ENDIF.
+    result = z2ui5_cl_utk_util_context=>conv_get_string_by_xstring( content ).
   ENDMETHOD.
 
   METHOD download.
