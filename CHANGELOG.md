@@ -2,7 +2,7 @@
 
 ## 0.5.1
 
-English only. The tools menu has no Deutsch button and no German texts. Its HTML link opens the email frame of the Text Block Editor.
+English only. The tools menu has no language button and no German texts. Its HTML link opens the email frame of the Text Block Editor.
 
 ## 0.5.0
 
