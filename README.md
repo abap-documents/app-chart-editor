@@ -81,6 +81,6 @@ Use Preview or another editor action before choosing Return snapshot to Studio. 
 
 ## 0.4.0
 
-Add a bilingual tools menu, navigation between editors and local text undo and redo.
+Add a tools menu, navigation between editors and local text undo and redo.
 
 Use Alt+M to open the menu. Alt+Z and Alt+Y step through the last 50 text input events on still-mounted fields. Re-rendered controls, files and server actions are outside that history. Process the edited data with Preview before returning to Studio. Menu links open separate tabs.
