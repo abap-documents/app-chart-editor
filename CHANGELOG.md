@@ -4,6 +4,12 @@
 
 English only. The tools menu has no language button and no German texts. Its HTML link opens the email frame of the Text Block Editor.
 
+An uploaded CSV file that starts with a byte order mark - as Excel saves "CSV UTF-8" - is read without it. In a trend chart the mark made the first date nine characters long, and the file was refused with "Use YYYYMMDD;volume;rate"; in the other charts it stayed in the first category.
+
+The workbook import of the tools page reads a text cell in column B as its text. It took the index of the shared string instead, so a sheet with a header row gave a first row like `Region;1` and a chart with one bar too many. The header now arrives as `Region;Revenue` and the page asks for label;number rows.
+
+The tools package is taken at the commit where the menu also opens with the Option key of a Mac (Option+M, Z and Y arrive there as µ, Ω and ¥), where `adoc-app-deps` stops when `package.json` and `web/package.json` name it at different commits, and where the unit tests no longer run the copy of `src` a page build left in `.deps`.
+
 ## 0.5.0
 
 Add an explicit return option for the most recently rendered chart.svg in a Studio session. Use Preview first. The ordinary snapshot stays available without the file.

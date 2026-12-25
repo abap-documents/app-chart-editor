@@ -1,6 +1,7 @@
 import {chromium} from "playwright";
 import {serve} from "@abap-documents/tools/tools/app/serve.mjs";
 import assert from "node:assert/strict";
+import {zipSync, strToU8} from "fflate";
 import fs from "node:fs/promises";
 
 const server = process.env.DEMO_URL ? null : await serve(0);
@@ -36,12 +37,30 @@ try {
   await checkExport("PDF", "chart.pdf", "%PDF");
   await checkExport("ABAP", "chart.abap", "volume_gap");
   await checkExport("Excel ABAP","workbook.abap","zcl_excel_writer_2007");
+  // A CSV file as Excel saves it: UTF-8 with a byte order mark, rows end with CRLF.
+  await page.locator("input[type=file]").first().setInputFiles({name: "trend.csv", mimeType: "text/csv",
+    buffer: Buffer.concat([Buffer.from([0xEF, 0xBB, 0xBF]), Buffer.from("20270101;10;1.5\r\n20270102;12;1.6\r\n")])});
+  await visible("2 dates / dual axis");
   await click("PDF preview");
   await page.locator('iframe[title="Chart PDF"]').waitFor({state:"attached"});
   await page.goto(url+"tools.html");
   assert.equal(await page.locator("svg rect").count(),4);
   await page.selectOption("#kind","Sparkline");
   assert.equal(await page.locator("svg circle").count(),4);
+  // A workbook with a header row: texts are shared strings, also in column B.
+  const sheet = '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'
+    + '<row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c></row>'
+    + '<row r="2"><c r="A2" t="s"><v>2</v></c><c r="B2"><v>120</v></c></row>'
+    + '<row r="3"><c r="A3" t="s"><v>3</v></c><c r="B3"><v>80</v></c></row></sheetData></worksheet>';
+  const strings = '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+    + '<si><t>Region</t></si><si><t>Revenue</t></si><si><t>North</t></si><si><t>South</t></si></sst>';
+  await page.setInputFiles("#file", {name: "book.xlsx", mimeType: "application/zip",
+    buffer: Buffer.from(zipSync({"xl/sharedStrings.xml": strToU8(strings), "xl/worksheets/sheet1.xml": strToU8(sheet)}))});
+  await page.waitForFunction(() => document.querySelector("#rows").value.includes("North;120"));
+  assert.equal(await page.inputValue("#rows"), "Region;Revenue\nNorth;120\nSouth;80", "The text of a cell in column B, not its index");
+  assert.match(await page.innerText("#kpi"), /label;number/);
+  await page.fill("#rows", "North;120\nSouth;80");
+  assert.match(await page.innerText("#kpi"), /Sum 200\.00/);
   await page.evaluate(app => sessionStorage.setItem("adoc.transfer." + app, JSON.stringify({
     project: {name: "Smoke"}, title: "Smoke", buyer: "Example", number: "42", rows: "Pump;2;", source: "Hello", until: Date.now()+60000
   })), "z2ui5_cl_chart_editor");
@@ -51,6 +70,14 @@ try {
   await page.keyboard.press('Alt+m');
   await page.locator('details[open] nav a[href="/app-branding-editor/"]').waitFor();
   await page.keyboard.press('Alt+m');
+  // On a Mac the Option key turns M into the character µ: the menu opens all the same.
+  const option = key => page.evaluate(key => document.dispatchEvent(
+    new KeyboardEvent("keydown", {altKey: true, key, bubbles: true, cancelable: true})), key);
+  assert.equal(await page.locator("details[open] nav").count(), 0);
+  await option("µ");
+  await page.locator('details[open] nav a[href="/app-branding-editor/"]').waitFor({timeout: 5000});
+  await option("µ");
+  assert.equal(await page.locator("details[open] nav").count(), 0);
   assert.deepEqual(failures, []);
 } catch (error) {
   console.error(await page?.locator("body").innerText({timeout: 3000}).catch(() => ""));
