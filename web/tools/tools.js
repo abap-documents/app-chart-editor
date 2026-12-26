@@ -43,8 +43,11 @@ el("open").onclick=()=>{
  location.assign("./");
 };
 el("file").onchange=async e=>{
+ // a dialog closed without a file changes nothing, and the same file can be chosen again
+ const file=e.target.files[0];if(!file)return;
+ e.target.value="";
  try{
-  const file=e.target.files[0];if(file.size>2000000)throw Error();
+  if(file.size>2000000)throw Error();
   let total=0;
   const files=fflate.unzipSync(new Uint8Array(await file.arrayBuffer()),{filter:f=>{
    if(!["xl/sharedStrings.xml","xl/worksheets/sheet1.xml"].includes(f.name))return false;
