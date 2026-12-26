@@ -10,7 +10,8 @@ ENDCLASS.
 
 CLASS ltcl_app IMPLEMENTATION.
   METHOD example.
-    DATA(app) = NEW z2ui5_cl_chart_editor( ).
+    DATA app TYPE REF TO z2ui5_cl_chart_editor.
+    CREATE OBJECT app TYPE z2ui5_cl_chart_editor.
     app->example( ).
     app->mv_type = `Success`.
     app->refresh( ).
@@ -24,9 +25,11 @@ CLASS ltcl_app IMPLEMENTATION.
 
   METHOD upload_with_bom.
     " EF BB BF in front of two rows with CRLF: a CSV file as Excel and Notepad save it as UTF-8
-    DATA(app) = NEW z2ui5_cl_chart_editor( ).
+    DATA app TYPE REF TO z2ui5_cl_chart_editor.
+    CREATE OBJECT app TYPE z2ui5_cl_chart_editor.
     app->mv_upload = `data:text/csv;base64,77u/MjAyNzAxMDE7MTA7MS41DQoyMDI3MDEwMjsxMjsxLjYNCg==`.
-    DATA(rows) = app->uploaded_text( ).
+    DATA rows TYPE string.
+    rows = app->uploaded_text( ).
     cl_abap_unit_assert=>assert_equals( act = substring( val = rows len = 8 ) exp = `20270101` ).
     app->mv_kind = `TREND`.
     app->mv_rows = rows.
