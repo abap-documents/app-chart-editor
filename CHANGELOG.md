@@ -12,6 +12,12 @@ The tools package is taken at the commit where the menu also opens with the Opti
 
 Built with abap-chart 0.6.1 and abap-pdf 0.11.0.
 
+A blank row in a trend chart with Windows line ends is skipped, as in the other charts. It was refused with "Use YYYYMMDD;volume;rate". The limit of 500 points holds for the trend chart as well, and blank rows do not count.
+
+The workbook import of the tools page takes the cells of the columns A and B only. In a row with an empty A or B it read AA or BA instead.
+
+abaplint 2.120.154 with every rule that fits the code. The README lists the ones that are off and why.
+
 ## 0.5.0
 
 Add an explicit return option for the most recently rendered chart.svg in a Studio session. Use Preview first. The ordinary snapshot stays available without the file.
