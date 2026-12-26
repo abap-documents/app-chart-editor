@@ -66,6 +66,10 @@ try {
   await page.getByText("Cannot import", {exact: false}).waitFor();
   await page.fill("#rows", "North;120\nSouth;80");
   assert.match(await page.innerText("#kpi"), /Sum 200\.00/);
+  // A file dialog closed without a file changes nothing.
+  await page.locator("#file").evaluate(input => {input.value = ""; input.dispatchEvent(new Event("change"))});
+  await page.waitForTimeout(200);
+  assert.match(await page.innerText("#kpi"), /Sum 200\.00/);
   await page.evaluate(app => sessionStorage.setItem("adoc.transfer." + app, JSON.stringify({
     project: {name: "Smoke"}, title: "Smoke", buyer: "Example", number: "42", rows: "Pump;2;", source: "Hello", until: Date.now()+60000
   })), "z2ui5_cl_chart_editor");

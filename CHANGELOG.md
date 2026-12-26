@@ -16,6 +16,8 @@ A blank row in a trend chart with Windows line ends is skipped, as in the other 
 
 The workbook import of the tools page takes the cells of the columns A and B only. In a row with an empty A or B it read AA or BA instead.
 
+Closing the file dialog of the tools page without a file says nothing. It said "Cannot import". The same workbook can be imported again.
+
 abaplint 2.120.154 with every rule that fits the code. The README lists the ones that are off and why.
 
 ## 0.5.0
