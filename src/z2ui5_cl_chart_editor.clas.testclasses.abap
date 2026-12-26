@@ -13,7 +13,8 @@ ENDCLASS.
 
 CLASS ltcl_app IMPLEMENTATION.
   METHOD example.
-    DATA(app) = NEW z2ui5_cl_chart_editor( ).
+    DATA app TYPE REF TO z2ui5_cl_chart_editor.
+    CREATE OBJECT app TYPE z2ui5_cl_chart_editor.
     app->example( ).
     app->mv_type = `Success`.
     app->refresh( ).
@@ -27,9 +28,11 @@ CLASS ltcl_app IMPLEMENTATION.
 
   METHOD upload_with_bom.
     " EF BB BF in front of two rows with CRLF: a CSV file as Excel and Notepad save it as UTF-8
-    DATA(app) = NEW z2ui5_cl_chart_editor( ).
+    DATA app TYPE REF TO z2ui5_cl_chart_editor.
+    DATA rows TYPE string.
+    CREATE OBJECT app TYPE z2ui5_cl_chart_editor.
     app->mv_upload = `data:text/csv;base64,77u/MjAyNzAxMDE7MTA7MS41DQoyMDI3MDEwMjsxMjsxLjYNCg==`.
-    DATA(rows) = app->uploaded_text( ).
+    rows = app->uploaded_text( ).
     cl_abap_unit_assert=>assert_equals( act = substring( val = rows len = 8 ) exp = `20270101` ).
     app->mv_kind = `TREND`.
     app->mv_rows = rows.
@@ -42,7 +45,8 @@ CLASS ltcl_app IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD blank_rows.
-    DATA(app) = NEW z2ui5_cl_chart_editor( ).
+    DATA app TYPE REF TO z2ui5_cl_chart_editor.
+    CREATE OBJECT app TYPE z2ui5_cl_chart_editor.
     app->example( ).
     app->mv_rows = |Q1;1;2\r\n\r\nQ2;3;4\r\n\r\n|.
     app->refresh( ).
@@ -54,10 +58,15 @@ CLASS ltcl_app IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD too_many_points.
-    DATA(app) = NEW z2ui5_cl_chart_editor( ).
+    DATA app TYPE REF TO z2ui5_cl_chart_editor.
+    DATA temp1 TYPE d.
+    DATA day LIKE temp1.
+    DATA error TYPE REF TO z2ui5_cx_utk_util_error.
+    CREATE OBJECT app TYPE z2ui5_cl_chart_editor.
     app->example( ).
     app->mv_kind = `TREND`.
-    DATA(day) = CONV d( `20270101` ).
+    temp1 = `20270101`.
+    day = temp1.
     CLEAR app->mv_rows.
     DO 501 TIMES.
       app->mv_rows = |{ app->mv_rows }{ day DATE = RAW };1;1\n|.
@@ -66,19 +75,21 @@ CLASS ltcl_app IMPLEMENTATION.
     TRY.
         app->refresh( ).
         cl_abap_unit_assert=>fail( ).
-      CATCH z2ui5_cx_utk_util_error INTO DATA(error).
+      CATCH z2ui5_cx_utk_util_error INTO error.
         cl_abap_unit_assert=>assert_equals( act = error->get_text( ) exp = `Enter up to 500 points.` ).
     ENDTRY.
   ENDMETHOD.
 
   METHOD missing_second_value.
-    DATA(app) = NEW z2ui5_cl_chart_editor( ).
+    DATA app TYPE REF TO z2ui5_cl_chart_editor.
+    DATA error TYPE REF TO z2ui5_cx_utk_util_error.
+    CREATE OBJECT app TYPE z2ui5_cl_chart_editor.
     app->example( ).
     app->mv_rows = `Q1;1200`.
     TRY.
         app->refresh( ).
         cl_abap_unit_assert=>fail( ).
-      CATCH z2ui5_cx_utk_util_error INTO DATA(error).
+      CATCH z2ui5_cx_utk_util_error INTO error.
         cl_abap_unit_assert=>assert_char_cp( act = error->get_text( ) exp = `*Q1;1200` ).
     ENDTRY.
     app->mv_kind = `PIE`.
@@ -87,10 +98,14 @@ CLASS ltcl_app IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD chart_as_pdf.
-    DATA(app) = NEW z2ui5_cl_chart_editor( ).
+    DATA app TYPE REF TO z2ui5_cl_chart_editor.
+    DATA temp2 TYPE string.
+    DATA start LIKE temp2.
+    CREATE OBJECT app TYPE z2ui5_cl_chart_editor.
     app->example( ).
     app->refresh( ).
-    DATA(start) = CONV string( app->pdf( ) ).
+    temp2 = app->pdf( ).
+    start = temp2.
     " %PDF
     cl_abap_unit_assert=>assert_equals( act = substring( val = start len = 8 ) exp = `25504446` ).
   ENDMETHOD.
