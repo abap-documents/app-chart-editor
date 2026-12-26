@@ -326,15 +326,19 @@ CLASS z2ui5_cl_chart_editor IMPLEMENTATION.
         )->a( n = `headerText` v = `SVG preview` ).
     left->tag( `Label`
         )->a( n = `text` v = `Chart title`
+        )->a( n = `labelFor` v = `chartTitle`
         )->a( n = `width` v = `100%`
         )->a( n = `class` v = `sapUiSmallMarginTop` ).
     left->tag( `Input`
+        )->a( n = `id` v = `chartTitle`
         )->a( n = `value` v = client->_bind( mv_title ) ).
     left->tag( `Label`
         )->a( n = `text` v = `Chart type`
+        )->a( n = `labelFor` v = `chartType`
         )->a( n = `width` v = `100%`
         )->a( n = `class` v = `sapUiSmallMarginTop` ).
     DATA(picker) = left->ele( `Select`
+        )->a( n = `id` v = `chartType`
         )->a( n = `selectedKey` v = client->_bind( mv_kind )
         )->a( n = `width` v = `100%` ).
     picker->tag( n = `Item` ns = `core` )->a( n = `key` v = `SCATTER` )->a( n = `text` v = `Scatter (numeric X)` ).
@@ -359,27 +363,35 @@ CLASS z2ui5_cl_chart_editor IMPLEMENTATION.
         )->a( n = `text` v = `Stack bars or areas` ).
     left->tag( `Label`
         )->a( n = `text` v = `First series`
+        )->a( n = `labelFor` v = `firstSeries`
         )->a( n = `width` v = `100%`
         )->a( n = `class` v = `sapUiSmallMarginTop` ).
     left->tag( `Input`
+        )->a( n = `id` v = `firstSeries`
         )->a( n = `value` v = client->_bind( mv_first ) ).
     left->tag( `Label`
         )->a( n = `text` v = `Second series (clear for one series)`
+        )->a( n = `labelFor` v = `secondSeries`
         )->a( n = `width` v = `100%`
         )->a( n = `class` v = `sapUiSmallMarginTop` ).
     left->tag( `Input`
+        )->a( n = `id` v = `secondSeries`
         )->a( n = `value` v = client->_bind( mv_second ) ).
     left->tag( `Label`
         )->a( n = `text` v = `First colour (#RRGGBB)`
+        )->a( n = `labelFor` v = `firstColor`
         )->a( n = `width` v = `100%`
         )->a( n = `class` v = `sapUiSmallMarginTop` ).
     left->tag( `Input`
+        )->a( n = `id` v = `firstColor`
         )->a( n = `value` v = client->_bind( mv_color ) ).
     left->tag( `Label`
         )->a( n = `text` v = `Category;first;second (pie and donut use the first value)`
+        )->a( n = `labelFor` v = `rows`
         )->a( n = `width` v = `100%`
         )->a( n = `class` v = `sapUiSmallMarginTop` ).
     left->tag( `TextArea`
+        )->a( n = `id` v = `rows`
         )->a( n = `value` v = client->_bind( mv_rows )
         )->a( n = `width` v = `100%`
         )->a( n = `rows` v = `7` ).
@@ -394,9 +406,11 @@ CLASS z2ui5_cl_chart_editor IMPLEMENTATION.
         )->a( n = `densityAware` v = `false` ).
     right->tag( `Label`
         )->a( n = `text` v = `Generated ABAP`
+        )->a( n = `labelFor` v = `code`
         )->a( n = `width` v = `100%`
         )->a( n = `class` v = `sapUiSmallMarginTop` ).
     right->tag( `TextArea`
+        )->a( n = `id` v = `code`
         )->a( n = `value` v = client->_bind( mv_code )
         )->a( n = `width` v = `100%`
         )->a( n = `rows` v = `10`

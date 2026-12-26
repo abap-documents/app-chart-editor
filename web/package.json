@@ -1,7 +1,7 @@
 {
   "name": "app-chart-editor-web",
   "private": true,
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "app-chart-editor browser demo",
   "scripts": {
     "build": "cd .. && adoc-app-deps --web && cd web && webpack --mode production",

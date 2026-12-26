@@ -22,6 +22,10 @@ try {
   const visible = text => page.getByText(text, {exact: false}).first().waitFor({timeout: 90000});
   await page.goto(url, {waitUntil: "domcontentloaded"});
   await visible("4 categories / 2 series");
+  // Every field has the name its label shows.
+  for (const [role, name] of [["textbox", "Chart title"], ["combobox", "Chart type"], ["textbox", "First series"], ["textbox", "Second series (clear for one series)"],
+    ["textbox", "First colour (#RRGGBB)"], ["textbox", "Category;first;second (pie and donut use the first value)"], ["textbox", "Generated ABAP"]])
+    assert.equal(await page.getByRole(role, {name, exact: true}).count(), 1, name);
 
   async function checkExport(button, filename, signature) {
     const [file] = await Promise.all([page.waitForEvent("download"), click(button)]);
@@ -64,6 +68,12 @@ try {
     buffer: Buffer.from(zipSync({"xl/sharedStrings.xml": strToU8(strings),
       "xl/worksheets/sheet1.xml": strToU8(sheet.replace('r="B3"', 'r="BA3"'))}))});
   await page.getByText("Cannot import", {exact: false}).waitFor();
+  // Rows that only have a format are no data, and the phonetic guide is no part of a Japanese label.
+  await page.setInputFiles("#file", {name: "japan.xlsx", mimeType: "application/zip",
+    buffer: Buffer.from(zipSync({"xl/sharedStrings.xml": strToU8('<sst><si><t>\u6771\u4eac</t><rPh sb="0" eb="2"><t>\u30c8\u30a6\u30ad\u30e7\u30a6</t></rPh></si></sst>'),
+      "xl/worksheets/sheet1.xml": strToU8('<worksheet><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1"><v>5</v></c></row>'
+        + '<row r="2"><c r="A2" s="1"/><c r="B2" s="1"/></row></sheetData></worksheet>')}))});
+  await page.waitForFunction(() => document.querySelector("#rows").value === "\u6771\u4eac;5");
   await page.fill("#rows", "North;120\nSouth;80");
   assert.match(await page.innerText("#kpi"), /Sum 200\.00/);
   // A file dialog closed without a file changes nothing.

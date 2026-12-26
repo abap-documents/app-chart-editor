@@ -59,8 +59,12 @@ el("file").onchange=async e=>{
    if(/<!DOCTYPE/i.test(xml))throw Error();
    return Array.from(new DOMParser().parseFromString(xml,"application/xml").getElementsByTagNameNS("*",tag));
   }
-  const shared="xl/sharedStrings.xml",strings=files[shared]?nodes(shared,"si").map(s=>s.textContent):[];
-  const rows=nodes("xl/worksheets/sheet1.xml","row").map(row=>{
+  // the phonetic guide of a Japanese text is not part of it
+  const plain=s=>Array.from(s.getElementsByTagNameNS("*","t")).filter(t=>t.parentNode.localName!=="rPh").map(t=>t.textContent).join("");
+  const shared="xl/sharedStrings.xml",strings=files[shared]?nodes(shared,"si").map(plain):[];
+  const rows=nodes("xl/worksheets/sheet1.xml","row").flatMap(row=>{
+   // a row that only has a format holds no data
+   if(!row.textContent&&!row.querySelector("f"))return [];
    // the letters of the reference in full: A1, not AA1
    const cell=col=>Array.from(row.children).find(c=>c.getAttribute("r")?.replace(/\d+$/,"")===col);
    const a=cell("A"),b=cell("B");
@@ -69,7 +73,7 @@ el("file").onchange=async e=>{
    const text=c=>c.getAttribute("t")==="s"?strings[+c.textContent]:c.textContent;
    const label=text(a),value=text(b);
    if(!label||/[;\n\r]/.test(label)||value==null||/[;\n\r]/.test(value))throw Error();
-   return label+";"+value;
+   return [label+";"+value];
   });
   el("rows").value=rows.join("\n");draw();
  }catch{el("kpi").textContent="Cannot import. Use simple values in A and B, no formulas, up to 2 MB. Previous data retained."}
