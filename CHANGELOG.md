@@ -8,6 +8,8 @@ The phonetic guide of a Japanese text is no longer read as a part of the label.
 
 A screen reader names every field by its label, and a click on a label goes to its field. The labels stood above the fields without a connection.
 
+Built with abap-pdf 0.11.1.
+
 ## 0.5.1
 
 English only. The tools menu has no language button and no German texts. Its HTML link opens the email frame of the Text Block Editor.
