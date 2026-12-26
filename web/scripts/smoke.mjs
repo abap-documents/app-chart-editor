@@ -59,6 +59,11 @@ try {
   await page.waitForFunction(() => document.querySelector("#rows").value.includes("North;120"));
   assert.equal(await page.inputValue("#rows"), "Region;Revenue\nNorth;120\nSouth;80", "The text of a cell in column B, not its index");
   assert.match(await page.innerText("#kpi"), /label;number/);
+  // A row without a value in B is refused; the cell in BA is not taken for it.
+  await page.setInputFiles("#file", {name: "wide.xlsx", mimeType: "application/zip",
+    buffer: Buffer.from(zipSync({"xl/sharedStrings.xml": strToU8(strings),
+      "xl/worksheets/sheet1.xml": strToU8(sheet.replace('r="B3"', 'r="BA3"'))}))});
+  await page.getByText("Cannot import", {exact: false}).waitFor();
   await page.fill("#rows", "North;120\nSouth;80");
   assert.match(await page.innerText("#kpi"), /Sum 200\.00/);
   await page.evaluate(app => sessionStorage.setItem("adoc.transfer." + app, JSON.stringify({

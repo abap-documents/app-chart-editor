@@ -5,7 +5,10 @@ CLASS ltcl_app DEFINITION FINAL FOR TESTING DURATION SHORT RISK LEVEL HARMLESS.
   PRIVATE SECTION.
     METHODS example FOR TESTING.
     METHODS upload_with_bom FOR TESTING.
-
+    METHODS blank_rows FOR TESTING.
+    METHODS too_many_points FOR TESTING.
+    METHODS missing_second_value FOR TESTING.
+    METHODS chart_as_pdf FOR TESTING.
 ENDCLASS.
 
 CLASS ltcl_app IMPLEMENTATION.
@@ -36,6 +39,60 @@ CLASS ltcl_app IMPLEMENTATION.
     " without the mark the text is taken as it is
     app->mv_upload = `data:text/csv;base64,MjAyNzAxMDE7MTA7MS41DQoyMDI3MDEwMjsxMjsxLjYNCg==`.
     cl_abap_unit_assert=>assert_equals( act = app->uploaded_text( ) exp = rows ).
+  ENDMETHOD.
+
+  METHOD blank_rows.
+    DATA(app) = NEW z2ui5_cl_chart_editor( ).
+    app->example( ).
+    app->mv_rows = |Q1;1;2\r\n\r\nQ2;3;4\r\n\r\n|.
+    app->refresh( ).
+    cl_abap_unit_assert=>assert_equals( act = app->mv_status exp = `2 categories / 2 series` ).
+    app->mv_kind = `TREND`.
+    app->mv_rows = |20270101;10;1.5\r\n\r\n20270102;12;\r\n\r\n|.
+    app->refresh( ).
+    cl_abap_unit_assert=>assert_equals( act = app->mv_status exp = `2 dates / dual axis` ).
+  ENDMETHOD.
+
+  METHOD too_many_points.
+    DATA(app) = NEW z2ui5_cl_chart_editor( ).
+    app->example( ).
+    app->mv_kind = `TREND`.
+    DATA(day) = CONV d( `20270101` ).
+    CLEAR app->mv_rows.
+    DO 501 TIMES.
+      app->mv_rows = |{ app->mv_rows }{ day DATE = RAW };1;1\n|.
+      day = day + 1.
+    ENDDO.
+    TRY.
+        app->refresh( ).
+        cl_abap_unit_assert=>fail( ).
+      CATCH z2ui5_cx_utk_util_error INTO DATA(error).
+        cl_abap_unit_assert=>assert_equals( act = error->get_text( ) exp = `Enter up to 500 points.` ).
+    ENDTRY.
+  ENDMETHOD.
+
+  METHOD missing_second_value.
+    DATA(app) = NEW z2ui5_cl_chart_editor( ).
+    app->example( ).
+    app->mv_rows = `Q1;1200`.
+    TRY.
+        app->refresh( ).
+        cl_abap_unit_assert=>fail( ).
+      CATCH z2ui5_cx_utk_util_error INTO DATA(error).
+        cl_abap_unit_assert=>assert_char_cp( act = error->get_text( ) exp = `*Q1;1200` ).
+    ENDTRY.
+    app->mv_kind = `PIE`.
+    app->refresh( ).
+    cl_abap_unit_assert=>assert_equals( act = app->mv_status exp = `1 categories / 1 series` ).
+  ENDMETHOD.
+
+  METHOD chart_as_pdf.
+    DATA(app) = NEW z2ui5_cl_chart_editor( ).
+    app->example( ).
+    app->refresh( ).
+    DATA(start) = CONV string( app->pdf( ) ).
+    " %PDF
+    cl_abap_unit_assert=>assert_equals( act = substring( val = start len = 8 ) exp = `25504446` ).
   ENDMETHOD.
 
 ENDCLASS.

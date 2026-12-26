@@ -58,7 +58,8 @@ el("file").onchange=async e=>{
   }
   const shared="xl/sharedStrings.xml",strings=files[shared]?nodes(shared,"si").map(s=>s.textContent):[];
   const rows=nodes("xl/worksheets/sheet1.xml","row").map(row=>{
-   const cell=col=>row.querySelector('c[r^="'+col+'"]');
+   // the letters of the reference in full: A1, not AA1
+   const cell=col=>Array.from(row.children).find(c=>c.getAttribute("r")?.replace(/\d+$/,"")===col);
    const a=cell("A"),b=cell("B");
    if(!a||!b||row.querySelector("f"))throw Error();
    // a text cell holds the index of its shared string, in column B as well
