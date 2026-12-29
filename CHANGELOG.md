@@ -2,6 +2,16 @@
 
 ## 0.5.2
 
+A CSV file in the code page of Windows is read. Excel saves its plain "CSV" that way, and a file with an umlaut or a euro sign was refused with "INVALID_UTF8". A UTF-16 file or a file that is no text is refused with the advice to save it as CSV UTF-8.
+
+Values keep six decimals. They were rounded to two, so a chart of 0.001 and 0.004 showed two bars of 0.
+
+A label of more than 90 characters no longer costs the chart. The limit was one of the generated ABAP only, and still the preview was empty and nothing could be downloaded. The ABAP now joins a long text from parts and writes it between backquotes, so blanks at its end stay as well.
+
+A value that is no number is reported with its row and an example, "Write the values as numbers like 1200.50 in Q1;1.200,50". A decimal comma is refused in every chart; the dual axis chart read 1,5 as 1.5 in the browser and not on a system. Rows that only hold blanks are skipped.
+
+The label above the rows wraps on a phone instead of ending with an ellipsis.
+
 The workbook import skips rows that only have a format. Excel keeps such rows below the data, and the whole file was refused with "Cannot import".
 
 The phonetic guide of a Japanese text is no longer read as a part of the label.

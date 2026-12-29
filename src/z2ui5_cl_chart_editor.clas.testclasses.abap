@@ -9,6 +9,14 @@ CLASS ltcl_app DEFINITION FINAL FOR TESTING DURATION SHORT RISK LEVEL HARMLESS.
     METHODS too_many_points FOR TESTING.
     METHODS missing_second_value FOR TESTING.
     METHODS chart_as_pdf FOR TESTING.
+    METHODS upload_from_windows FOR TESTING.
+    METHODS upload_no_text FOR TESTING.
+    METHODS wrong_number FOR TESTING.
+    METHODS small_values FOR TESTING.
+    METHODS long_label_as_abap FOR TESTING.
+    METHODS assert_number_refused
+      IMPORTING kind TYPE string
+                rows TYPE string.
 ENDCLASS.
 
 CLASS ltcl_app IMPLEMENTATION.
@@ -22,7 +30,7 @@ CLASS ltcl_app IMPLEMENTATION.
     app->mv_kind = `DONUT`.
     app->mv_title = `O'Brien`.
     app->refresh( ).
-    cl_abap_unit_assert=>assert_char_cp( act = app->mv_code exp = `*O''Brien*` ).
+    cl_abap_unit_assert=>assert_char_cp( act = app->mv_code exp = `*title = ``O'Brien``*` ).
   ENDMETHOD.
 
   METHOD upload_with_bom.
@@ -95,4 +103,83 @@ CLASS ltcl_app IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( act = substring( val = start len = 8 ) exp = `25504446` ).
   ENDMETHOD.
 
+  METHOD upload_from_windows.
+    " Excel saves "CSV" in the code page of Windows: no UTF-8 as soon as it holds an umlaut or a euro sign.
+    DATA(app) = NEW z2ui5_cl_chart_editor( ).
+    app->example( ).
+    app->mv_upload = `data:text/csv;base64,TfxuY2hlbjsxMDsyMA0KS/ZsbiCWIIA7NTs2DQo=`.
+    app->mv_rows = app->uploaded_text( ).
+    cl_abap_unit_assert=>assert_equals( act = app->mv_rows
+                                        exp = z2ui5_cl_utk_util_context=>conv_get_string_by_xstring(
+                                            CONV #( `4DC3BC6E6368656E3B31303B32300D0A4BC3B66C6E20E2809320E282AC3B353B360D0A` ) ) ).
+    app->refresh( ).
+    cl_abap_unit_assert=>assert_equals( act = app->mv_status exp = `2 categories / 2 series` ).
+  ENDMETHOD.
+
+  METHOD upload_no_text.
+    " UTF-16 ("Unicode text") or no text at all: the message says what to do.
+    DATA(app) = NEW z2ui5_cl_chart_editor( ).
+    app->mv_upload = `data:text/csv;base64,//5RADEAOwAxADsAMgA=`.
+    TRY.
+        cl_abap_unit_assert=>fail( app->uploaded_text( ) ).
+      CATCH z2ui5_cx_utk_util_error INTO DATA(error).
+        cl_abap_unit_assert=>assert_char_cp( act = error->get_text( ) exp = `*Save*as CSV UTF-8*` ).
+    ENDTRY.
+  ENDMETHOD.
+
+  METHOD assert_number_refused.
+    DATA(app) = NEW z2ui5_cl_chart_editor( ).
+    app->example( ).
+    app->mv_kind = kind.
+    app->mv_rows = rows.
+    TRY.
+        app->refresh( ).
+        cl_abap_unit_assert=>fail( rows ).
+      CATCH z2ui5_cx_utk_util_error INTO DATA(error).
+        cl_abap_unit_assert=>assert_char_cp( act = error->get_text( ) exp = `*numbers like 1200.50*` ).
+        cl_abap_unit_assert=>assert_char_cp( act = error->get_text( ) exp = |*{ rows }*| ).
+    ENDTRY.
+  ENDMETHOD.
+
+  METHOD wrong_number.
+    " The message names the row and how a number is written.
+    assert_number_refused( kind = `BAR` rows = `Q1;1.200,50;1100` ).
+    assert_number_refused( kind = `BAR` rows = `Region;Revenue;Plan` ).
+    assert_number_refused( kind = `BAR` rows = `Q1;1;99999999999999999999999999999999` ).
+    assert_number_refused( kind = `TREND` rows = `20270101;1,5;2` ).
+  ENDMETHOD.
+
+  METHOD small_values.
+    " Values below a hundredth are drawn as they are, not rounded to 0.
+    DATA(app) = NEW z2ui5_cl_chart_editor( ).
+    app->example( ).
+    CLEAR app->mv_second.
+    app->mv_rows = |A;0.001\nB;0.004|.
+    app->refresh( ).
+    cl_abap_unit_assert=>assert_char_cp( act = app->mv_svg exp = `*0.004*` ).
+    cl_abap_unit_assert=>assert_char_cp( act = app->mv_code exp = `*'0.004'*` ).
+  ENDMETHOD.
+
+  METHOD long_label_as_abap.
+    " Labels of any length and with any character draw a chart and stand in the generated ABAP.
+    DATA(app) = NEW z2ui5_cl_chart_editor( ).
+    app->example( ).
+    app->mv_title = |A `quoted` \{ title \} \| \\ { repeat( val = `x` occ = 300 ) }'|.
+    app->mv_rows = |{ repeat( val = `c` occ = 120 ) };1;2|.
+    app->refresh( ).
+    cl_abap_unit_assert=>assert_char_cp( act = app->mv_code exp = |*title = `A ``quoted`` \{ title \} \| \\ xxx*| ).
+    cl_abap_unit_assert=>assert_char_cp( act = app->mv_code exp = |*xxx'`*| ).
+    SPLIT app->mv_code AT |\n| INTO TABLE DATA(lines).
+    LOOP AT lines ASSIGNING FIELD-SYMBOL(<line>).
+      cl_abap_unit_assert=>assert_true( act = xsdbool( strlen( <line> ) <= 255 ) msg = <line> ).
+    ENDLOOP.
+    app->mv_kind = `TREND`.
+    app->mv_first = repeat( val = `f` occ = 200 ).
+    app->mv_rows = |20270101;1;2\n20270102;3;4|.
+    app->refresh( ).
+    SPLIT app->mv_code AT |\n| INTO TABLE lines.
+    LOOP AT lines ASSIGNING <line>.
+      cl_abap_unit_assert=>assert_true( act = xsdbool( strlen( <line> ) <= 255 ) msg = <line> ).
+    ENDLOOP.
+  ENDMETHOD.
 ENDCLASS.

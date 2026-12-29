@@ -17,6 +17,7 @@ CLASS z2ui5_cl_chart_editor DEFINITION PUBLIC FINAL CREATE PUBLIC.
     DATA mv_filename TYPE string.
 
   PROTECTED SECTION.
+    TYPES ty_number TYPE p LENGTH 15 DECIMALS 6.
     DATA client TYPE REF TO z2ui5_if_client.
     DATA mv_svg TYPE string.
     METHODS example.
@@ -28,8 +29,13 @@ CLASS z2ui5_cl_chart_editor DEFINITION PUBLIC FINAL CREATE PUBLIC.
     METHODS download IMPORTING content  TYPE xstring
                                mime     TYPE string
                                filename TYPE string.
-    METHODS quote IMPORTING val TYPE string RETURNING VALUE(result) TYPE string.
+    METHODS number
+      IMPORTING val           TYPE string
+                row           TYPE string
+      RETURNING VALUE(result) TYPE ty_number.
+    METHODS literal IMPORTING val TYPE string RETURNING VALUE(result) TYPE string.
     METHODS uploaded_text RETURNING VALUE(result) TYPE string.
+    METHODS windows_text IMPORTING content TYPE xstring RETURNING VALUE(result) TYPE string.
 ENDCLASS.
 
 CLASS z2ui5_cl_chart_editor IMPLEMENTATION.
@@ -107,14 +113,15 @@ CLASS z2ui5_cl_chart_editor IMPLEMENTATION.
   METHOD refresh.
     TYPES: BEGIN OF ty_point,
              category TYPE string,
-             actual   TYPE p LENGTH 12 DECIMALS 2,
-             plan     TYPE p LENGTH 12 DECIMALS 2,
+             actual   TYPE ty_number,
+             plan     TYPE ty_number,
            END OF ty_point.
     TYPES ty_points TYPE STANDARD TABLE OF ty_point WITH EMPTY KEY.
     DATA points TYPE ty_points.
     DATA rows TYPE string_table.
     DATA config TYPE zabapdoc_cl_adoc_chart=>ty_s_config.
     DATA source TYPE string_table.
+    DATA values TYPE string_table.
     DATA point TYPE ty_point.
     DATA category TYPE string.
     DATA first TYPE string.
@@ -122,7 +129,7 @@ CLASS z2ui5_cl_chart_editor IMPLEMENTATION.
     DATA rest TYPE string.
     " A file from Windows ends its rows with CRLF; blank rows do not count.
     SPLIT replace( val = mv_rows sub = |\r| with = `` occ = 0 ) AT |\n| INTO TABLE rows.
-    DELETE rows WHERE table_line IS INITIAL.
+    DELETE rows WHERE table_line CO ` `.
     IF lines( rows ) > 500.
       RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error EXPORTING val = `Enter up to 500 points.`.
     ENDIF.
@@ -140,15 +147,14 @@ CLASS z2ui5_cl_chart_editor IMPLEMENTATION.
     ENDIF.
     LOOP AT rows ASSIGNING FIELD-SYMBOL(<row>).
       SPLIT <row> AT `;` INTO category first second rest.
-      IF category IS INITIAL OR first IS INITIAL OR rest IS NOT INITIAL
-          OR ( lines( config-t_series ) = 2 AND second IS INITIAL ).
+      IF category CO ` ` OR first CO ` ` OR rest IS NOT INITIAL
+          OR ( lines( config-t_series ) = 2 AND second CO ` ` ).
         RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error EXPORTING val = |Expected category;value;plan in { <row> }|.
       ENDIF.
-      point = VALUE #( category = category actual = first ).
-      IF second IS NOT INITIAL.
-        point-plan = second.
-      ENDIF.
+      point = VALUE #( category = category actual = number( val = first row = <row> ) plan = number( val = second row = <row> ) ).
       INSERT point INTO TABLE points.
+      INSERT |INSERT VALUE #( category = { literal( category ) }| INTO TABLE values.
+      INSERT |  actual = '{ condense( first ) }' plan = '{ condense( second ) }' ) INTO TABLE points.| INTO TABLE values.
     ENDLOOP.
     IF points IS INITIAL.
       RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error EXPORTING val = `Enter between 1 and 500 rows.`.
@@ -157,16 +163,15 @@ CLASS z2ui5_cl_chart_editor IMPLEMENTATION.
     mv_image = |data:image/svg+xml;base64,{ z2ui5_cl_utk_util_context=>conv_encode_x_base64(
         z2ui5_cl_utk_util_context=>conv_get_xstring_by_string( mv_svg ) ) }|.
     mv_status = |{ lines( points ) } categories / { lines( config-t_series ) } series|.
-    INSERT `TYPES: BEGIN OF ty_point, category TYPE string, actual TYPE p LENGTH 12 DECIMALS 2, plan TYPE p LENGTH 12 DECIMALS 2, END OF ty_point.` INTO TABLE source.
+    INSERT `TYPES: BEGIN OF ty_point, category TYPE string, actual TYPE p LENGTH 15 DECIMALS 6, plan TYPE p LENGTH 15 DECIMALS 6, END OF ty_point.` INTO TABLE source.
     INSERT `DATA points TYPE STANDARD TABLE OF ty_point WITH EMPTY KEY.` INTO TABLE source.
-    LOOP AT points INTO point.
-      INSERT |INSERT VALUE #( category = '{ quote( point-category ) }' actual = '{ point-actual NUMBER = RAW }' plan = '{ point-plan NUMBER = RAW }' ) INTO TABLE points.| INTO TABLE source.
-    ENDLOOP.
+    INSERT LINES OF values INTO TABLE source.
     INSERT `DATA(svg) = zabapdoc_cl_adoc_chart=>svg( data = points config = VALUE #(` INTO TABLE source.
-    INSERT |  title = '{ quote( mv_title ) }' type = '{ quote( mv_kind ) }' category = 'CATEGORY' stacked = '{ config-stacked }'| INTO TABLE source.
+    INSERT |  title = { literal( mv_title ) }| INTO TABLE source.
+    INSERT |  type = `{ mv_kind }` category = `CATEGORY` stacked = '{ config-stacked }'| INTO TABLE source.
     INSERT `  t_series = VALUE #(` INTO TABLE source.
     LOOP AT config-t_series ASSIGNING FIELD-SYMBOL(<series>).
-      INSERT |    ( field = '{ <series>-field }' label = '{ quote( <series>-label ) }' color = '{ quote( <series>-color ) }' )| INTO TABLE source.
+      INSERT |    ( field = `{ <series>-field }` color = { literal( <series>-color ) } label = { literal( <series>-label ) } )| INTO TABLE source.
     ENDLOOP.
     INSERT `  ) ) ).` INTO TABLE source.
     mv_code = concat_lines_of( table = source sep = |\n| ).
@@ -186,21 +191,18 @@ CLASS z2ui5_cl_chart_editor IMPLEMENTATION.
       IF count( val = <row> sub = `;` ) < 2 OR rest IS NOT INITIAL OR strlen( day ) <> 8 OR day CN `0123456789`.
         RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error EXPORTING val = `Use YYYYMMDD;volume;rate and leave missing measurements blank.`.
       ENDIF.
-      entry = VALUE #( day = day volume_gap = xsdbool( volume IS INITIAL ) rate_gap = xsdbool( rate IS INITIAL ) ).
-      IF volume IS NOT INITIAL.
-        entry-volume = volume.
-      ENDIF.
-      IF rate IS NOT INITIAL.
-        entry-rate = rate.
-      ENDIF.
+      entry = VALUE #( day = day volume_gap = xsdbool( volume CO ` ` ) rate_gap = xsdbool( rate CO ` ` )
+                       volume = number( val = volume row = <row> ) rate = number( val = rate row = <row> ) ).
       INSERT entry INTO TABLE trend.
-      INSERT |INSERT VALUE #( day = '{ entry-day DATE = RAW }' volume = '{ quote( volume ) }' rate = '{ quote( rate ) }'| INTO TABLE source.
+      INSERT |INSERT VALUE #( day = '{ entry-day DATE = RAW }' volume = '{ condense( volume ) }' rate = '{ condense( rate ) }'| INTO TABLE source.
       INSERT |  volume_gap = '{ entry-volume_gap }' rate_gap = '{ entry-rate_gap }' ) INTO TABLE points.| INTO TABLE source.
     ENDLOOP.
     mv_svg = zabapdoc_cl_adoc_chart_trend=>svg( points = trend title = mv_title left_title = mv_first right_title = mv_second ).
     mv_status = |{ lines( trend ) } dates / dual axis|.
-    INSERT |DATA(svg) = zabapdoc_cl_adoc_chart_trend=>svg( points = points title = '{ quote( mv_title ) }'| INTO TABLE source.
-    INSERT |  left_title = '{ quote( mv_first ) }' right_title = '{ quote( mv_second ) }' ).| INTO TABLE source.
+    INSERT |DATA(svg) = zabapdoc_cl_adoc_chart_trend=>svg( points = points| INTO TABLE source.
+    INSERT |  title = { literal( mv_title ) }| INTO TABLE source.
+    INSERT |  left_title = { literal( mv_first ) }| INTO TABLE source.
+    INSERT |  right_title = { literal( mv_second ) } ).| INTO TABLE source.
     mv_code = concat_lines_of( table = source sep = |\n| ).
     mv_image = |data:image/svg+xml;base64,{ z2ui5_cl_utk_util_context=>conv_encode_x_base64(
         z2ui5_cl_utk_util_context=>conv_get_xstring_by_string( mv_svg ) ) }|.
@@ -214,7 +216,49 @@ CLASS z2ui5_cl_chart_editor IMPLEMENTATION.
     IF mark = 'EFBBBF'.
       content = content+3.
     ENDIF.
-    result = z2ui5_cl_utk_util_context=>conv_get_string_by_xstring( content ).
+    TRY.
+        result = z2ui5_cl_utk_util_context=>conv_get_string_by_xstring( content ).
+      CATCH z2ui5_cx_utk_util_error.
+        result = windows_text( content ).
+    ENDTRY.
+  ENDMETHOD.
+
+  METHOD windows_text.
+    " Bytes that are no UTF-8: plain CSV of Excel is saved in the code page of Windows. The first 128
+    " characters are the same there; A0 to FF have the code points of Unicode, 80 to 9F their own.
+    CONSTANTS first TYPE string VALUE `E282AC C281 E2809A C692 E2809E E280A6 E280A0 E280A1 CB86 E280B0 C5A0 E280B9 C592 C28D C5BD C28F`.
+    CONSTANTS second TYPE string VALUE `C290 E28098 E28099 E2809C E2809D E280A2 E28093 E28094 CB9C E284A2 C5A1 E280BA C593 C29D C5BE C5B8`.
+    DATA utf8 TYPE string.
+    DATA offset TYPE i.
+    IF xstrlen( content ) > 200000.
+      RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error EXPORTING val = `This is no CSV text. Save the table as CSV UTF-8 and open it again.`.
+    ENDIF.
+    DATA(hex) = CONV string( content ).
+    DATA(size) = strlen( hex ).
+    DATA(high) = ``.
+    DATA(low) = ``.
+    WHILE offset < size.
+      high = substring( val = hex off = offset len = 1 ).
+      low = substring( val = hex off = offset + 1 len = 1 ).
+      offset = offset + 2.
+      CASE high.
+        WHEN `8` OR `9`.
+          utf8 = utf8 && segment( val   = COND #( WHEN high = `8` THEN first ELSE second )
+                                  index = find( val = `0123456789ABCDEF` sub = low ) + 1
+                                  sep   = ` ` ).
+        WHEN `A` OR `B`.
+          utf8 = |{ utf8 }C2{ high }{ low }|.
+        WHEN `C` OR `D` OR `E` OR `F`.
+          utf8 = |{ utf8 }C3{ translate( val = high from = `CDEF` to = `89AB` ) }{ low }|.
+        WHEN OTHERS.
+          IF high = `0` AND low = `0`.
+            " a zero byte is in no such text: UTF-16, or a file that is no text at all
+            RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error EXPORTING val = `This is no CSV text. Save the table as CSV UTF-8 and open it again.`.
+          ENDIF.
+          utf8 = |{ utf8 }{ high }{ low }|.
+      ENDCASE.
+    ENDWHILE.
+    result = z2ui5_cl_utk_util_context=>conv_get_string_by_xstring( CONV #( utf8 ) ).
   ENDMETHOD.
 
   METHOD download.
@@ -253,11 +297,38 @@ CLASS z2ui5_cl_chart_editor IMPLEMENTATION.
     result = concat_lines_of( table = source sep = |\n| ).
   ENDMETHOD.
 
-  METHOD quote.
-    result = replace( val = val sub = `'` with = `''` occ = 0 ).
-    IF strlen( result ) > 90 OR result CS |\n| OR result CS |\r|.
-      RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error EXPORTING val = `Use short, single-line chart labels for ABAP export.`.
+  METHOD number.
+    " An empty value counts as 0. A comma is refused: 1,200 is a different number in every country.
+    IF val CO ` `.
+      RETURN.
     ENDIF.
+    " converted from a variable: the result of a function in its place could not be caught
+    DATA(text) = condense( val ).
+    TRY.
+        IF text NA `,`.
+          result = text.
+          RETURN.
+        ENDIF.
+      CATCH cx_sy_conversion_error ##NO_HANDLER.
+    ENDTRY.
+    RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error EXPORTING val = |Write the values as numbers like 1200.50 in { row }|.
+  ENDMETHOD.
+
+  METHOD literal.
+    " A text as ABAP source. A source line holds 255 characters, so a long text is joined from
+    " parts, and a line break cannot stand between backquotes.
+    DATA parts TYPE string_table.
+    DATA(rest) = replace( val = val sub = |\r| with = `` occ = 0 ).
+    WHILE strlen( rest ) > 60.
+      INSERT substring( val = rest len = 60 ) INTO TABLE parts.
+      rest = substring( val = rest off = 60 ).
+    ENDWHILE.
+    INSERT rest INTO TABLE parts.
+    LOOP AT parts ASSIGNING FIELD-SYMBOL(<part>).
+      <part> = replace( val = <part> sub = |`| with = |``| occ = 0 ).
+      <part> = |`{ replace( val = <part> sub = |\n| with = |` && \|\\n\| && `| occ = 0 ) }`|.
+    ENDLOOP.
+    result = concat_lines_of( table = parts sep = | &&\n    | ).
   ENDMETHOD.
 
   METHOD view_display.
@@ -387,6 +458,7 @@ CLASS z2ui5_cl_chart_editor IMPLEMENTATION.
         )->a( n = `value` v = client->_bind( mv_color ) ).
     left->tag( `Label`
         )->a( n = `text` v = `Category;first;second (pie and donut use the first value)`
+        )->a( n = `wrapping` v = `true`
         )->a( n = `labelFor` v = `rows`
         )->a( n = `width` v = `100%`
         )->a( n = `class` v = `sapUiSmallMarginTop` ).
