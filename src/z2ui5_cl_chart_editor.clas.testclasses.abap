@@ -21,7 +21,8 @@ ENDCLASS.
 
 CLASS ltcl_app IMPLEMENTATION.
   METHOD example.
-    DATA(app) = NEW z2ui5_cl_chart_editor( ).
+    DATA app TYPE REF TO z2ui5_cl_chart_editor.
+    CREATE OBJECT app TYPE z2ui5_cl_chart_editor.
     app->example( ).
     app->mv_type = `Success`.
     app->refresh( ).
@@ -35,9 +36,11 @@ CLASS ltcl_app IMPLEMENTATION.
 
   METHOD upload_with_bom.
     " EF BB BF in front of two rows with CRLF: a CSV file as Excel and Notepad save it as UTF-8
-    DATA(app) = NEW z2ui5_cl_chart_editor( ).
+    DATA app TYPE REF TO z2ui5_cl_chart_editor.
+    CREATE OBJECT app TYPE z2ui5_cl_chart_editor.
     app->mv_upload = `data:text/csv;base64,77u/MjAyNzAxMDE7MTA7MS41DQoyMDI3MDEwMjsxMjsxLjYNCg==`.
-    DATA(rows) = app->uploaded_text( ).
+    DATA rows TYPE string.
+    rows = app->uploaded_text( ).
     cl_abap_unit_assert=>assert_equals( act = substring( val = rows len = 8 ) exp = `20270101` ).
     app->mv_kind = `TREND`.
     app->mv_rows = rows.
@@ -50,7 +53,8 @@ CLASS ltcl_app IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD blank_rows.
-    DATA(app) = NEW z2ui5_cl_chart_editor( ).
+    DATA app TYPE REF TO z2ui5_cl_chart_editor.
+    CREATE OBJECT app TYPE z2ui5_cl_chart_editor.
     app->example( ).
     app->mv_rows = |Q1;1;2\r\n\r\nQ2;3;4\r\n\r\n|.
     app->refresh( ).
@@ -62,10 +66,14 @@ CLASS ltcl_app IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD too_many_points.
-    DATA(app) = NEW z2ui5_cl_chart_editor( ).
+    DATA app TYPE REF TO z2ui5_cl_chart_editor.
+    CREATE OBJECT app TYPE z2ui5_cl_chart_editor.
     app->example( ).
     app->mv_kind = `TREND`.
-    DATA(day) = CONV d( `20270101` ).
+    DATA temp1 TYPE d.
+    temp1 = `20270101`.
+    DATA day LIKE temp1.
+    day = temp1.
     CLEAR app->mv_rows.
     DO 501 TIMES.
       app->mv_rows = |{ app->mv_rows }{ day DATE = RAW };1;1\n|.
@@ -74,19 +82,22 @@ CLASS ltcl_app IMPLEMENTATION.
     TRY.
         app->refresh( ).
         cl_abap_unit_assert=>fail( ).
-      CATCH z2ui5_cx_utk_util_error INTO DATA(error).
+        DATA error TYPE REF TO z2ui5_cx_utk_util_error.
+      CATCH z2ui5_cx_utk_util_error INTO error.
         cl_abap_unit_assert=>assert_equals( act = error->get_text( ) exp = `Enter up to 500 points.` ).
     ENDTRY.
   ENDMETHOD.
 
   METHOD missing_second_value.
-    DATA(app) = NEW z2ui5_cl_chart_editor( ).
+    DATA app TYPE REF TO z2ui5_cl_chart_editor.
+    CREATE OBJECT app TYPE z2ui5_cl_chart_editor.
     app->example( ).
     app->mv_rows = `Q1;1200`.
     TRY.
         app->refresh( ).
         cl_abap_unit_assert=>fail( ).
-      CATCH z2ui5_cx_utk_util_error INTO DATA(error).
+        DATA error TYPE REF TO z2ui5_cx_utk_util_error.
+      CATCH z2ui5_cx_utk_util_error INTO error.
         cl_abap_unit_assert=>assert_char_cp( act = error->get_text( ) exp = `*Q1;1200` ).
     ENDTRY.
     app->mv_kind = `PIE`.
@@ -95,47 +106,58 @@ CLASS ltcl_app IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD chart_as_pdf.
-    DATA(app) = NEW z2ui5_cl_chart_editor( ).
+    DATA app TYPE REF TO z2ui5_cl_chart_editor.
+    CREATE OBJECT app TYPE z2ui5_cl_chart_editor.
     app->example( ).
     app->refresh( ).
-    DATA(start) = CONV string( app->pdf( ) ).
+    DATA temp2 TYPE string.
+    temp2 = app->pdf( ).
+    DATA start LIKE temp2.
+    start = temp2.
     " %PDF
     cl_abap_unit_assert=>assert_equals( act = substring( val = start len = 8 ) exp = `25504446` ).
   ENDMETHOD.
 
   METHOD upload_from_windows.
     " Excel saves "CSV" in the code page of Windows: no UTF-8 as soon as it holds an umlaut or a euro sign.
-    DATA(app) = NEW z2ui5_cl_chart_editor( ).
+    DATA app TYPE REF TO z2ui5_cl_chart_editor.
+    CREATE OBJECT app TYPE z2ui5_cl_chart_editor.
     app->example( ).
     app->mv_upload = `data:text/csv;base64,TfxuY2hlbjsxMDsyMA0KS/ZsbiCWIIA7NTs2DQo=`.
     app->mv_rows = app->uploaded_text( ).
+    DATA temp3 TYPE xstring.
+    temp3 = `4DC3BC6E6368656E3B31303B32300D0A4BC3B66C6E20E2809320E282AC3B353B360D0A`.
     cl_abap_unit_assert=>assert_equals( act = app->mv_rows
                                         exp = z2ui5_cl_utk_util_context=>conv_get_string_by_xstring(
-                                            CONV #( `4DC3BC6E6368656E3B31303B32300D0A4BC3B66C6E20E2809320E282AC3B353B360D0A` ) ) ).
+                                            temp3 ) ).
     app->refresh( ).
     cl_abap_unit_assert=>assert_equals( act = app->mv_status exp = `2 categories / 2 series` ).
   ENDMETHOD.
 
   METHOD upload_no_text.
     " UTF-16 ("Unicode text") or no text at all: the message says what to do.
-    DATA(app) = NEW z2ui5_cl_chart_editor( ).
+    DATA app TYPE REF TO z2ui5_cl_chart_editor.
+    CREATE OBJECT app TYPE z2ui5_cl_chart_editor.
     app->mv_upload = `data:text/csv;base64,//5RADEAOwAxADsAMgA=`.
     TRY.
         cl_abap_unit_assert=>fail( app->uploaded_text( ) ).
-      CATCH z2ui5_cx_utk_util_error INTO DATA(error).
+        DATA error TYPE REF TO z2ui5_cx_utk_util_error.
+      CATCH z2ui5_cx_utk_util_error INTO error.
         cl_abap_unit_assert=>assert_char_cp( act = error->get_text( ) exp = `*Save*as CSV UTF-8*` ).
     ENDTRY.
   ENDMETHOD.
 
   METHOD assert_number_refused.
-    DATA(app) = NEW z2ui5_cl_chart_editor( ).
+    DATA app TYPE REF TO z2ui5_cl_chart_editor.
+    CREATE OBJECT app TYPE z2ui5_cl_chart_editor.
     app->example( ).
     app->mv_kind = kind.
     app->mv_rows = rows.
     TRY.
         app->refresh( ).
         cl_abap_unit_assert=>fail( rows ).
-      CATCH z2ui5_cx_utk_util_error INTO DATA(error).
+        DATA error TYPE REF TO z2ui5_cx_utk_util_error.
+      CATCH z2ui5_cx_utk_util_error INTO error.
         cl_abap_unit_assert=>assert_char_cp( act = error->get_text( ) exp = `*numbers like 1200.50*` ).
         cl_abap_unit_assert=>assert_char_cp( act = error->get_text( ) exp = |*{ rows }*| ).
     ENDTRY.
@@ -151,7 +173,8 @@ CLASS ltcl_app IMPLEMENTATION.
 
   METHOD small_values.
     " Values below a hundredth are drawn as they are, not rounded to 0.
-    DATA(app) = NEW z2ui5_cl_chart_editor( ).
+    DATA app TYPE REF TO z2ui5_cl_chart_editor.
+    CREATE OBJECT app TYPE z2ui5_cl_chart_editor.
     app->example( ).
     CLEAR app->mv_second.
     app->mv_rows = |A;0.001\nB;0.004|.
@@ -162,16 +185,22 @@ CLASS ltcl_app IMPLEMENTATION.
 
   METHOD long_label_as_abap.
     " Labels of any length and with any character draw a chart and stand in the generated ABAP.
-    DATA(app) = NEW z2ui5_cl_chart_editor( ).
+    DATA app TYPE REF TO z2ui5_cl_chart_editor.
+    CREATE OBJECT app TYPE z2ui5_cl_chart_editor.
     app->example( ).
     app->mv_title = |A `quoted` \{ title \} \| \\ { repeat( val = `x` occ = 300 ) }'|.
     app->mv_rows = |{ repeat( val = `c` occ = 120 ) };1;2|.
     app->refresh( ).
     cl_abap_unit_assert=>assert_char_cp( act = app->mv_code exp = |*title = `A ``quoted`` \{ title \} \| \\ xxx*| ).
     cl_abap_unit_assert=>assert_char_cp( act = app->mv_code exp = |*xxx'`*| ).
-    SPLIT app->mv_code AT |\n| INTO TABLE DATA(lines).
-    LOOP AT lines ASSIGNING FIELD-SYMBOL(<line>).
-      cl_abap_unit_assert=>assert_true( act = xsdbool( strlen( <line> ) <= 255 ) msg = <line> ).
+    TYPES temp1 TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
+DATA lines TYPE temp1.
+    SPLIT app->mv_code AT |\n| INTO TABLE lines.
+    FIELD-SYMBOLS <line> LIKE LINE OF lines.
+    LOOP AT lines ASSIGNING <line>.
+      DATA temp2 TYPE xsdboolean.
+      temp2 = boolc( strlen( <line> ) <= 255 ).
+      cl_abap_unit_assert=>assert_true( act = temp2 msg = <line> ).
     ENDLOOP.
     app->mv_kind = `TREND`.
     app->mv_first = repeat( val = `f` occ = 200 ).
@@ -179,7 +208,9 @@ CLASS ltcl_app IMPLEMENTATION.
     app->refresh( ).
     SPLIT app->mv_code AT |\n| INTO TABLE lines.
     LOOP AT lines ASSIGNING <line>.
-      cl_abap_unit_assert=>assert_true( act = xsdbool( strlen( <line> ) <= 255 ) msg = <line> ).
+      DATA temp3 TYPE xsdboolean.
+      temp3 = boolc( strlen( <line> ) <= 255 ).
+      cl_abap_unit_assert=>assert_true( act = temp3 msg = <line> ).
     ENDLOOP.
   ENDMETHOD.
 ENDCLASS.

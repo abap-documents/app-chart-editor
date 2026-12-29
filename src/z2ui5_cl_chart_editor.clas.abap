@@ -41,9 +41,10 @@ ENDCLASS.
 CLASS z2ui5_cl_chart_editor IMPLEMENTATION.
   METHOD z2ui5_if_app~main.
     me->client = client.
-    DATA(event) = client->get_event( ).
+    DATA event TYPE string.
+    event = client->get_event( ).
     TRY.
-        IF client->check_on_init( ) OR event = `EXAMPLE`.
+        IF client->check_on_init( ) IS NOT INITIAL OR event = `EXAMPLE`.
           example( ).
         ENDIF.
         CASE event.
@@ -54,7 +55,13 @@ CLASS z2ui5_cl_chart_editor IMPLEMENTATION.
             mv_second = `Rate (%)`.
             mv_rows = |20260501;20;72\n20260502;40;\n20260504;;80\n20260505;35;76|.
           WHEN `PALETTE`.
-            mv_color = COND #( WHEN mv_color = `#00796B` THEN `#6741A5` ELSE `#00796B` ).
+            DATA temp4 TYPE string.
+            IF mv_color = `#00796B`.
+              temp4 = `#6741A5`.
+            ELSE.
+              temp4 = `#00796B`.
+            ENDIF.
+            mv_color = temp4.
           WHEN `UPLOAD`.
             IF strlen( mv_upload ) > 14000000.
               RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error EXPORTING val = `Choose a file smaller than 10 MB.`.
@@ -85,7 +92,8 @@ CLASS z2ui5_cl_chart_editor IMPLEMENTATION.
                       mime = `text/plain` filename = `chart.abap` ).
           ENDIF.
         ENDIF.
-      CATCH cx_root INTO DATA(error).
+        DATA error TYPE REF TO cx_root.
+      CATCH cx_root INTO error.
         mv_type = `Error`.
         mv_status = error->get_text( ).
         CLEAR: mv_image, mv_svg, mv_code, mv_preview.
@@ -105,7 +113,8 @@ CLASS z2ui5_cl_chart_editor IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD pdf.
-    DATA(document) = zabapdoc_cl_adoc_pdf=>create( unit = `mm` ).
+    DATA document TYPE REF TO zabapdoc_cl_adoc_pdf.
+    document = zabapdoc_cl_adoc_pdf=>create( unit = `mm` ).
     zabapdoc_cl_adoc_pdf_svg=>create( mv_svg )->draw( pdf = document page = document->add_page( ) x = 20 y = 20 w = 170 ).
     result = document->render( ).
   ENDMETHOD.
@@ -116,7 +125,7 @@ CLASS z2ui5_cl_chart_editor IMPLEMENTATION.
              actual   TYPE ty_number,
              plan     TYPE ty_number,
            END OF ty_point.
-    TYPES ty_points TYPE STANDARD TABLE OF ty_point WITH EMPTY KEY.
+    TYPES ty_points TYPE STANDARD TABLE OF ty_point WITH DEFAULT KEY.
     DATA points TYPE ty_points.
     DATA rows TYPE string_table.
     DATA config TYPE zabapdoc_cl_adoc_chart=>ty_s_config.
@@ -140,21 +149,41 @@ CLASS z2ui5_cl_chart_editor IMPLEMENTATION.
     config-type = mv_kind.
     config-title = mv_title.
     config-category = `CATEGORY`.
-    config-stacked = xsdbool( mv_stack = abap_true AND ( mv_kind = `BAR` OR mv_kind = `AREA` ) ).
-    INSERT VALUE #( field = `ACTUAL` label = mv_first color = mv_color ) INTO TABLE config-t_series.
+    DATA temp1 TYPE xsdboolean.
+    temp1 = boolc( mv_stack = abap_true AND ( mv_kind = `BAR` OR mv_kind = `AREA` ) ).
+    config-stacked = temp1.
+    DATA temp5 TYPE zabapdoc_cl_adoc_chart=>ty_s_series.
+    CLEAR temp5.
+    temp5-field = `ACTUAL`.
+    temp5-label = mv_first.
+    temp5-color = mv_color.
+    INSERT temp5 INTO TABLE config-t_series.
     IF mv_second IS NOT INITIAL AND mv_kind <> `PIE` AND mv_kind <> `DONUT`.
-      INSERT VALUE #( field = `PLAN` label = mv_second color = `#D97706` ) INTO TABLE config-t_series.
+      DATA temp6 TYPE zabapdoc_cl_adoc_chart=>ty_s_series.
+      CLEAR temp6.
+      temp6-field = `PLAN`.
+      temp6-label = mv_second.
+      temp6-color = `#D97706`.
+      INSERT temp6 INTO TABLE config-t_series.
     ENDIF.
-    LOOP AT rows ASSIGNING FIELD-SYMBOL(<row>).
+    FIELD-SYMBOLS <row> LIKE LINE OF rows.
+    LOOP AT rows ASSIGNING <row>.
       SPLIT <row> AT `;` INTO category first second rest.
       IF category CO ` ` OR first CO ` ` OR rest IS NOT INITIAL
           OR ( lines( config-t_series ) = 2 AND second CO ` ` ).
         RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error EXPORTING val = |Expected category;value;plan in { <row> }|.
       ENDIF.
-      point = VALUE #( category = category actual = number( val = first row = <row> ) plan = number( val = second row = <row> ) ).
+      CLEAR point.
+      point-category = category.
+      point-actual = number( val = first row = <row> ).
+      point-plan = number( val = second row = <row> ).
       INSERT point INTO TABLE points.
-      INSERT |INSERT VALUE #( category = { literal( category ) }| INTO TABLE values.
-      INSERT |  actual = '{ condense( first ) }' plan = '{ condense( second ) }' ) INTO TABLE points.| INTO TABLE values.
+      DATA temp7 LIKE LINE OF values.
+      temp7 = |INSERT VALUE #( category = { literal( category ) }|.
+      INSERT temp7 INTO TABLE values.
+      DATA temp8 LIKE LINE OF values.
+      temp8 = |  actual = '{ condense( first ) }' plan = '{ condense( second ) }' ) INTO TABLE points.|.
+      INSERT temp8 INTO TABLE values.
     ENDLOOP.
     IF points IS INITIAL.
       RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error EXPORTING val = `Enter between 1 and 500 rows.`.
@@ -167,11 +196,18 @@ CLASS z2ui5_cl_chart_editor IMPLEMENTATION.
     INSERT `DATA points TYPE STANDARD TABLE OF ty_point WITH EMPTY KEY.` INTO TABLE source.
     INSERT LINES OF values INTO TABLE source.
     INSERT `DATA(svg) = zabapdoc_cl_adoc_chart=>svg( data = points config = VALUE #(` INTO TABLE source.
-    INSERT |  title = { literal( mv_title ) }| INTO TABLE source.
-    INSERT |  type = `{ mv_kind }` category = `CATEGORY` stacked = '{ config-stacked }'| INTO TABLE source.
+    DATA temp9 LIKE LINE OF source.
+    temp9 = |  title = { literal( mv_title ) }|.
+    INSERT temp9 INTO TABLE source.
+    DATA temp10 LIKE LINE OF source.
+    temp10 = |  type = `{ mv_kind }` category = `CATEGORY` stacked = '{ config-stacked }'|.
+    INSERT temp10 INTO TABLE source.
     INSERT `  t_series = VALUE #(` INTO TABLE source.
-    LOOP AT config-t_series ASSIGNING FIELD-SYMBOL(<series>).
-      INSERT |    ( field = `{ <series>-field }` color = { literal( <series>-color ) } label = { literal( <series>-label ) } )| INTO TABLE source.
+    FIELD-SYMBOLS <series> LIKE LINE OF config-t_series.
+    LOOP AT config-t_series ASSIGNING <series>.
+      DATA temp11 LIKE LINE OF source.
+      temp11 = |    ( field = `{ <series>-field }` color = { literal( <series>-color ) } label = { literal( <series>-label ) } )|.
+      INSERT temp11 INTO TABLE source.
     ENDLOOP.
     INSERT `  ) ) ).` INTO TABLE source.
     mv_code = concat_lines_of( table = source sep = |\n| ).
@@ -186,23 +222,44 @@ CLASS z2ui5_cl_chart_editor IMPLEMENTATION.
     DATA rate TYPE string.
     DATA rest TYPE string.
     INSERT `DATA points TYPE zabapdoc_cl_adoc_chart_trend=>ty_t_points.` INTO TABLE source.
-    LOOP AT rows ASSIGNING FIELD-SYMBOL(<row>).
+    FIELD-SYMBOLS <row> LIKE LINE OF rows.
+    LOOP AT rows ASSIGNING <row>.
       SPLIT <row> AT `;` INTO day volume rate rest.
       IF count( val = <row> sub = `;` ) < 2 OR rest IS NOT INITIAL OR strlen( day ) <> 8 OR day CN `0123456789`.
         RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error EXPORTING val = `Use YYYYMMDD;volume;rate and leave missing measurements blank.`.
       ENDIF.
-      entry = VALUE #( day = day volume_gap = xsdbool( volume CO ` ` ) rate_gap = xsdbool( rate CO ` ` )
-                       volume = number( val = volume row = <row> ) rate = number( val = rate row = <row> ) ).
+      CLEAR entry.
+      entry-day = day.
+      DATA temp2 TYPE xsdboolean.
+      temp2 = boolc( volume CO ` ` ).
+      entry-volume_gap = temp2.
+      DATA temp3 TYPE xsdboolean.
+      temp3 = boolc( rate CO ` ` ).
+      entry-rate_gap = temp3.
+      entry-volume = number( val = volume row = <row> ).
+      entry-rate = number( val = rate row = <row> ).
       INSERT entry INTO TABLE trend.
-      INSERT |INSERT VALUE #( day = '{ entry-day DATE = RAW }' volume = '{ condense( volume ) }' rate = '{ condense( rate ) }'| INTO TABLE source.
-      INSERT |  volume_gap = '{ entry-volume_gap }' rate_gap = '{ entry-rate_gap }' ) INTO TABLE points.| INTO TABLE source.
+      DATA temp12 LIKE LINE OF source.
+      temp12 = |INSERT VALUE #( day = '{ entry-day DATE = RAW }' volume = '{ condense( volume ) }' rate = '{ condense( rate ) }'|.
+      INSERT temp12 INTO TABLE source.
+      DATA temp13 LIKE LINE OF source.
+      temp13 = |  volume_gap = '{ entry-volume_gap }' rate_gap = '{ entry-rate_gap }' ) INTO TABLE points.|.
+      INSERT temp13 INTO TABLE source.
     ENDLOOP.
     mv_svg = zabapdoc_cl_adoc_chart_trend=>svg( points = trend title = mv_title left_title = mv_first right_title = mv_second ).
     mv_status = |{ lines( trend ) } dates / dual axis|.
-    INSERT |DATA(svg) = zabapdoc_cl_adoc_chart_trend=>svg( points = points| INTO TABLE source.
-    INSERT |  title = { literal( mv_title ) }| INTO TABLE source.
-    INSERT |  left_title = { literal( mv_first ) }| INTO TABLE source.
-    INSERT |  right_title = { literal( mv_second ) } ).| INTO TABLE source.
+    DATA temp14 LIKE LINE OF source.
+    temp14 = |DATA(svg) = zabapdoc_cl_adoc_chart_trend=>svg( points = points|.
+    INSERT temp14 INTO TABLE source.
+    DATA temp15 LIKE LINE OF source.
+    temp15 = |  title = { literal( mv_title ) }|.
+    INSERT temp15 INTO TABLE source.
+    DATA temp16 LIKE LINE OF source.
+    temp16 = |  left_title = { literal( mv_first ) }|.
+    INSERT temp16 INTO TABLE source.
+    DATA temp17 LIKE LINE OF source.
+    temp17 = |  right_title = { literal( mv_second ) } ).|.
+    INSERT temp17 INTO TABLE source.
     mv_code = concat_lines_of( table = source sep = |\n| ).
     mv_image = |data:image/svg+xml;base64,{ z2ui5_cl_utk_util_context=>conv_encode_x_base64(
         z2ui5_cl_utk_util_context=>conv_get_xstring_by_string( mv_svg ) ) }|.
@@ -210,9 +267,13 @@ CLASS z2ui5_cl_chart_editor IMPLEMENTATION.
 
   METHOD uploaded_text.
     TYPES ty_mark TYPE x LENGTH 3.
-    DATA(content) = z2ui5_cl_utk_util_context=>conv_get_xstring_by_data_uri( mv_upload ).
+    DATA content TYPE xstring.
+    content = z2ui5_cl_utk_util_context=>conv_get_xstring_by_data_uri( mv_upload ).
     " Excel and Notepad save UTF-8 with a byte order mark in front. It is not part of the text.
-    DATA(mark) = CONV ty_mark( content ).
+    DATA temp18 TYPE ty_mark.
+    temp18 = content.
+    DATA mark LIKE temp18.
+    mark = temp18.
     IF mark = 'EFBBBF'.
       content = content+3.
     ENDIF.
@@ -233,17 +294,29 @@ CLASS z2ui5_cl_chart_editor IMPLEMENTATION.
     IF xstrlen( content ) > 200000.
       RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error EXPORTING val = `This is no CSV text. Save the table as CSV UTF-8 and open it again.`.
     ENDIF.
-    DATA(hex) = CONV string( content ).
-    DATA(size) = strlen( hex ).
-    DATA(high) = ``.
-    DATA(low) = ``.
+    DATA temp19 TYPE string.
+    temp19 = content.
+    DATA hex LIKE temp19.
+    hex = temp19.
+    DATA size TYPE i.
+    size = strlen( hex ).
+    DATA high TYPE string.
+    high = ``.
+    DATA low TYPE string.
+    low = ``.
     WHILE offset < size.
       high = substring( val = hex off = offset len = 1 ).
       low = substring( val = hex off = offset + 1 len = 1 ).
       offset = offset + 2.
       CASE high.
         WHEN `8` OR `9`.
-          utf8 = utf8 && segment( val   = COND #( WHEN high = `8` THEN first ELSE second )
+          DATA temp20 TYPE string.
+          IF high = `8`.
+            temp20 = first.
+          ELSE.
+            temp20 = second.
+          ENDIF.
+          utf8 = utf8 && segment( val   = temp20
                                   index = find( val = `0123456789ABCDEF` sub = low ) + 1
                                   sep   = ` ` ).
         WHEN `A` OR `B`.
@@ -258,13 +331,20 @@ CLASS z2ui5_cl_chart_editor IMPLEMENTATION.
           utf8 = |{ utf8 }{ high }{ low }|.
       ENDCASE.
     ENDWHILE.
-    result = z2ui5_cl_utk_util_context=>conv_get_string_by_xstring( CONV #( utf8 ) ).
+    DATA temp21 TYPE xstring.
+    temp21 = utf8.
+    result = z2ui5_cl_utk_util_context=>conv_get_string_by_xstring( temp21 ).
   ENDMETHOD.
 
   METHOD download.
-    DATA(uri) = |data:{ mime };base64,{ z2ui5_cl_utk_util_context=>conv_encode_x_base64( content ) }|.
+    DATA uri TYPE string.
+    uri = |data:{ mime };base64,{ z2ui5_cl_utk_util_context=>conv_encode_x_base64( content ) }|.
+    DATA temp22 TYPE string_table.
+    CLEAR temp22.
+    INSERT uri INTO TABLE temp22.
+    INSERT filename INTO TABLE temp22.
     client->follow_up_action( val   = z2ui5_if_client=>cs_event-download_b64_file
-                              t_arg = VALUE string_table( ( uri ) ( filename ) ) ).
+                              t_arg = temp22 ).
   ENDMETHOD.
 
   METHOD excel.
@@ -303,7 +383,8 @@ CLASS z2ui5_cl_chart_editor IMPLEMENTATION.
       RETURN.
     ENDIF.
     " converted from a variable: the result of a function in its place could not be caught
-    DATA(text) = condense( val ).
+    DATA text TYPE string.
+    text = condense( val ).
     TRY.
         IF text NA `,`.
           result = text.
@@ -318,13 +399,17 @@ CLASS z2ui5_cl_chart_editor IMPLEMENTATION.
     " A text as ABAP source. A source line holds 255 characters, so a long text is joined from
     " parts, and a line break cannot stand between backquotes.
     DATA parts TYPE string_table.
-    DATA(rest) = replace( val = val sub = |\r| with = `` occ = 0 ).
+    DATA rest TYPE string.
+    rest = replace( val = val sub = |\r| with = `` occ = 0 ).
     WHILE strlen( rest ) > 60.
-      INSERT substring( val = rest len = 60 ) INTO TABLE parts.
+      DATA temp1 TYPE string.
+      temp1 = substring( val = rest len = 60 ).
+      INSERT temp1 INTO TABLE parts.
       rest = substring( val = rest off = 60 ).
     ENDWHILE.
     INSERT rest INTO TABLE parts.
-    LOOP AT parts ASSIGNING FIELD-SYMBOL(<part>).
+    FIELD-SYMBOLS <part> LIKE LINE OF parts.
+    LOOP AT parts ASSIGNING <part>.
       <part> = replace( val = <part> sub = |`| with = |``| occ = 0 ).
       <part> = |`{ replace( val = <part> sub = |\n| with = |` && \|\\n\| && `| occ = 0 ) }`|.
     ENDLOOP.
@@ -332,7 +417,8 @@ CLASS z2ui5_cl_chart_editor IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD view_display.
-    DATA(view) = z2ui5_cl_ui5_view_builder=>factory( )->ele( n = `View` ns = `mvc`
+    DATA view TYPE REF TO z2ui5_cl_ui5_view_builder.
+    view = z2ui5_cl_ui5_view_builder=>factory( )->ele( n = `View` ns = `mvc`
         )->a( n = `xmlns` v = `sap.m`
         )->a( n = `xmlns:mvc` v = `sap.ui.core.mvc`
         )->a( n = `xmlns:core` v = `sap.ui.core`
@@ -340,11 +426,13 @@ CLASS z2ui5_cl_chart_editor IMPLEMENTATION.
         )->a( n = `xmlns:z2ui5` v = `z2ui5.cc`
         )->a( n = `displayBlock` v = `true`
         )->a( n = `height` v = `100%` ).
-    DATA(page) = view->ele( `Page`
+    DATA page TYPE REF TO z2ui5_cl_ui5_view_builder.
+    page = view->ele( `Page`
         )->a( n = `title` v = `Chart Editor`
         )->a( n = `showNavButton` b = client->check_app_prev_stack( )
         )->a( n = `navButtonPress` v = client->_event_nav_app_leave( ) ).
-    DATA(bar) = page->ele( `subHeader` )->ele( `OverflowToolbar` ).
+    DATA bar TYPE REF TO z2ui5_cl_ui5_view_builder.
+    bar = page->ele( `subHeader` )->ele( `OverflowToolbar` ).
     bar->tag( `Button`
         )->a( n = `text` v = `Example`
         )->a( n = `press` v = client->_event( `EXAMPLE` )
@@ -379,21 +467,25 @@ CLASS z2ui5_cl_chart_editor IMPLEMENTATION.
     bar->tag( `Link` )->a( n = `text` v = `XLSX charts` )->a( n = `href` v = `https://abap-documents.github.io/app-chart-editor/tools.html` )->a( n = `target` v = `_blank` ).
     bar->tag( `Link` )->a( n = `text` v = `Studio` )->a( n = `href` v = `https://abap-documents.github.io/app-document-studio/` )->a( n = `target` v = `_blank` ).
     bar->tag( `Link` )->a( n = `text` v = `Docs` )->a( n = `href` v = `https://abap-documents.github.io/docs/` )->a( n = `target` v = `_blank` ).
-    DATA(body) = page->ele( `VBox`
+    DATA body TYPE REF TO z2ui5_cl_ui5_view_builder.
+    body = page->ele( `VBox`
         )->a( n = `class` v = `sapUiResponsiveContentPadding` ).
     body->tag( `MessageStrip`
         )->a( n = `text` v = client->_bind( mv_status )
         )->a( n = `type` v = client->_bind( mv_type )
         )->a( n = `showIcon` v = `true`
         )->a( n = `class` v = `sapUiSmallMarginBottom` ).
-    DATA(grid) = body->ele( n = `Grid` ns = `l`
+    DATA grid TYPE REF TO z2ui5_cl_ui5_view_builder.
+    grid = body->ele( n = `Grid` ns = `l`
         )->a( n = `defaultSpan` v = `XL6 L6 M12 S12`
         )->a( n = `hSpacing` v = `1`
         )->a( n = `vSpacing` v = `1`
         )->a( n = `containerQuery` v = `true` ).
-    DATA(left) = grid->ele( `Panel`
+    DATA left TYPE REF TO z2ui5_cl_ui5_view_builder.
+    left = grid->ele( `Panel`
         )->a( n = `headerText` v = `Chart settings` ).
-    DATA(right) = grid->ele( `Panel`
+    DATA right TYPE REF TO z2ui5_cl_ui5_view_builder.
+    right = grid->ele( `Panel`
         )->a( n = `headerText` v = `SVG preview` ).
     left->tag( `Label`
         )->a( n = `text` v = `Chart title`
@@ -408,7 +500,8 @@ CLASS z2ui5_cl_chart_editor IMPLEMENTATION.
         )->a( n = `labelFor` v = `chartType`
         )->a( n = `width` v = `100%`
         )->a( n = `class` v = `sapUiSmallMarginTop` ).
-    DATA(picker) = left->ele( `Select`
+    DATA picker TYPE REF TO z2ui5_cl_ui5_view_builder.
+    picker = left->ele( `Select`
         )->a( n = `id` v = `chartType`
         )->a( n = `selectedKey` v = client->_bind( mv_kind )
         )->a( n = `width` v = `100%` ).
