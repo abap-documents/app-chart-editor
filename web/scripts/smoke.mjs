@@ -45,6 +45,22 @@ try {
   await page.locator("input[type=file]").first().setInputFiles({name: "trend.csv", mimeType: "text/csv",
     buffer: Buffer.concat([Buffer.from([0xEF, 0xBB, 0xBF]), Buffer.from("20270101;10;1.5\r\n20270102;12;1.6\r\n")])});
   await visible("2 dates / dual axis");
+  // The same from the plain CSV of Excel: the code page of Windows, with an umlaut and a euro sign.
+  await page.locator(".sapMSlt").first().click();
+  await page.getByRole("option", {name: "Bar", exact: true}).click();
+  await page.locator("input[type=file]").first().setInputFiles({name: "plain.csv", mimeType: "text/csv",
+    buffer: Buffer.from("M\xfcnchen \x80;1200.5;1100\r\nK\xf6ln;900;0.004\r\n", "latin1")});
+  await visible("2 categories / 2 series");
+  const rows = page.getByRole("textbox", {name: "Category;first;second (pie and donut use the first value)", exact: true});
+  assert.match(await rows.inputValue(), /^München €;1200\.5;1100\nKöln;900;0\.004/);
+  // A label of any length draws a chart; the generated ABAP joins it from parts.
+  await page.getByRole("textbox", {name: "Chart title", exact: true}).fill("A `long` title ".repeat(30));
+  await checkExport("ABAP", "chart.abap", "title = `A ``long`` title ");
+  await rows.fill("Q1;1.200,50;1100");
+  await click("Preview");
+  await visible("Write the values as numbers like 1200.50 in Q1;1.200,50");
+  await click("Trend example");
+  await visible("4 dates / dual axis");
   await click("PDF preview");
   await page.locator('iframe[title="Chart PDF"]').waitFor({state:"attached"});
   await page.goto(url+"tools.html");

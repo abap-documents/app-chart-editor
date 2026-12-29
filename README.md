@@ -19,8 +19,8 @@ own package. The links point to the revisions used for verification.
 
 - [abap2UI5](https://github.com/abap2UI5/abap2UI5/tree/24a7703b76542c03cdf1b88826843f39f2b34adf)
 - [ui-toolkit](https://github.com/abap2UI5-addons/ui-toolkit/tree/c5ce28796af47fb71d4bfbec6ece95b40ee49ef9)
-- [abap-pdf](https://github.com/abap-documents/abap-pdf/tree/102bad8a63d760636ab20a647b05bebbac5d7a75)
-- [abap-chart](https://github.com/abap-documents/abap-chart/tree/4bf5fc94b3b558191d127557776080e7a32ce202)
+- [abap-pdf](https://github.com/abap-documents/abap-pdf/tree/c84a938338d72664c715f0c402f4db3a1c7a5c2c)
+- [abap-chart](https://github.com/abap-documents/abap-chart/tree/47033354792851f9a58015e838a5bbd39b8b07f1)
 
 Open `?app_start=z2ui5_cl_chart_editor` on your abap2UI5 endpoint.
 Choose **Example** to replace the current work with the sample. Edits live
